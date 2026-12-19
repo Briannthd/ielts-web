@@ -203,14 +203,31 @@ async function startReview() {
   RV = { queue, done: 0, total: queue.length, flipped: false };
   showCard();
 }
+const EXTRA_NEW = 10;
+async function showDone(area) {
+  const left = await db.words.where("due").equals(0).count();
+  const more = left
+    ? `<button class="primary" id="learnMore">${icon("plus")} Học thêm ${Math.min(EXTRA_NEW, left)} từ mới</button>
+       <p class="hint">Còn ${left} từ mới chưa học trong kho.</p>`
+    : "";
+  area.innerHTML = (RV.total
+    ? `<h2>${icon("party-popper","c-pink")} Xong! Bạn đã ôn ${RV.done} thẻ.</h2><p class="hint">Quay lại vào ngày mai để giữ streak. Muốn luyện thêm? Thử <a href="#quiz">Quiz</a>.</p>`
+    : `<h2>Không có thẻ nào cần ôn lúc này ${icon("thumbs-up","c-lime")}</h2>` +
+      (left ? "" : `<p class="hint">Thêm từ mới ở tab <a href="#vocab">Từ vựng</a>.</p>`)) + more;
+  const btn = $("#learnMore");
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    const fresh = await db.words.where("due").equals(0).sortBy("createdAt");
+    const pick = fresh.slice(0, EXTRA_NEW);
+    if (!pick.length) return showDone(area);
+    RV.queue.push(...pick); RV.total += pick.length;
+    showCard();
+  };
+  refreshBadges();
+}
 function showCard() {
   const area = $("#reviewArea");
-  if (!RV.queue.length) {
-    area.innerHTML = RV.total
-      ? `<h2>${icon("party-popper","c-pink")} Xong! Bạn đã ôn ${RV.done} thẻ.</h2><p class="hint">Quay lại vào ngày mai để giữ streak. Muốn luyện thêm? Thử <a href="#quiz">Quiz</a>.</p>`
-      : `<h2>Không có thẻ nào cần ôn lúc này ${icon("thumbs-up","c-lime")}</h2><p class="hint">Thêm từ mới ở tab <a href="#vocab">Từ vựng</a>, hoặc tăng "Từ mới tối đa mỗi ngày" trong Cài đặt.</p>`;
-    refreshBadges(); return;
-  }
+  if (!RV.queue.length) { showDone(area); return; }
   const w = RV.queue[0];
   RV.flipped = false;
   const isNew = !w.lastReview;

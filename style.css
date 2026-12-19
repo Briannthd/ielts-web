@@ -355,3 +355,6 @@ table.preview tr.hdr td { color: var(--muted); text-decoration: line-through; }
 .chip-btn.on { background: var(--purple-soft); border-color: var(--purple); font-weight: 600; }
 .topic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--purple-soft); }
 .review-topic { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.session-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.quit-btn { padding: 4px 12px; border-radius: 999px; font-size: .85rem; color: var(--muted); background: none; }
+.quit-btn:hover { color: var(--bad); border-color: var(--bad); }

@@ -364,7 +364,8 @@ function showCard() {
   const isNew = !w.lastReview;
   area.innerHTML = `
     <div class="progressbar"><div style="width:${(RV.done / (RV.done + RV.queue.length)) * 100}%"></div></div>
-    <div class="hint">${RV.queue.length} cards left ${isNew ? "· <b>new word</b>" : ""}</div>
+    <div class="session-bar"><span class="hint">${RV.queue.length} cards left ${isNew ? "· <b>new word</b>" : ""}</span>
+      <button id="rvQuit" class="quit-btn" title="Stop reviewing (Esc)">${icon("x")} Stop</button></div>
     <div class="flash" id="flash">
       <div class="word">${esc(w.word)}</div>
       <div class="ipa">${esc(w.ipa)} ${speakBtn(w.word)}${speakBtn(w.word, true)}</div>
@@ -383,7 +384,18 @@ function showCard() {
     </div>`;
   speak(w.word);
   $("#flash").onclick = flip;
+  $("#rvQuit").onclick = quitReview;
   $$("#grades button").forEach((b) => (b.onclick = () => grade(+b.dataset.grade)));
+}
+function quitReview() {
+  if (!RV) return;
+  const left = RV.queue.length;
+  RV.queue = [];
+  $("#reviewArea").innerHTML = `<h2>Review stopped</h2>
+    <p class="hint">You reviewed ${RV.done} ${RV.done === 1 ? "card" : "cards"}; your progress is saved. ${left} ${left === 1 ? "card is" : "cards are"} still waiting.</p>
+    <button class="primary" id="rvResume">${icon("repeat-2")} Continue reviewing</button>`;
+  $("#rvResume").onclick = startReview;
+  RV = null; refreshBadges();
 }
 function flip() {
   if (!RV || RV.flipped) return;
@@ -400,6 +412,7 @@ async function grade(g) {
 }
 document.addEventListener("keydown", (e) => {
   if (!$("#view-review").classList.contains("active") || !RV || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "Escape" && RV.queue.length) { quitReview(); return; }
   if (e.code === "Space") { e.preventDefault(); flip(); }
   if (RV.flipped && ["1", "2", "3", "4"].includes(e.key)) grade(+e.key - 1);
 });
@@ -455,7 +468,8 @@ function showQuestion() {
   if (QZ.i >= QZ.qs.length) return finishQuiz();
   const q = QZ.qs[QZ.i];
   const head = `<div class="progressbar"><div style="width:${(QZ.i / QZ.qs.length) * 100}%"></div></div>
-    <div class="hint">Question ${QZ.i + 1}/${QZ.qs.length} · Correct ${QZ.score}</div>`;
+    <div class="session-bar"><span class="hint">Question ${QZ.i + 1}/${QZ.qs.length} · Correct ${QZ.score}</span>
+      <button id="qQuit" class="quit-btn" title="Quit quiz">${icon("x")} Quit</button></div>`;
   let body = "";
   if (q.type === "mc") {
     body = `<div class="hint">${q.reverse ? "Pick the English word for:" : "Pick the correct meaning:"}</div>
@@ -517,6 +531,14 @@ async function result(ok) {
   $("#qNext").focus();
   refreshBadges();
 }
+// quit early: show the result for the questions answered so far, or go back to the setup
+$("#quizArea").addEventListener("click", (e) => {
+  if (!e.target.closest("#qQuit") || !QZ) return;
+  const answered = QZ.i + ($("#qNext") ? 1 : 0);
+  if (!answered) { $("#quizArea").innerHTML = ""; $("#quizSetup").classList.remove("hidden"); QZ = null; return; }
+  QZ.qs = QZ.qs.slice(0, answered); QZ.i = answered;
+  finishQuiz();
+});
 function finishQuiz() {
   const pct = Math.round((QZ.score / QZ.qs.length) * 100);
   const wr = [...new Map(QZ.wrongs.map((w) => [w.id, w])).values()];

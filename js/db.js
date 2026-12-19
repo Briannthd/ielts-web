@@ -90,14 +90,15 @@ function previewInterval(w, grade) {
   return r.interval + (r.interval === 1 ? " day" : " days");
 }
 
-async function getDueCards(newLimit) {
+async function getDueCards(newLimit, keep) {
   const now = endOfToday();
-  const due = await db.words.where("due").between(1, now, true, true).toArray();
+  const ok = keep || (() => true);
+  const due = (await db.words.where("due").between(1, now, true, true).toArray()).filter(ok);
   due.sort((a, b) => a.due - b.due);
   const doneNewToday = (await getActivity(todayKey()))?.newLearned || 0;
   const remainingNew = Math.max(0, newLimit - doneNewToday);
   const fresh = remainingNew
-    ? await db.words.where("due").equals(0).limit(remainingNew).sortBy("createdAt")
+    ? (await db.words.where("due").equals(0).sortBy("createdAt")).filter(ok).slice(0, remainingNew)
     : [];
   return [...due, ...fresh];
 }

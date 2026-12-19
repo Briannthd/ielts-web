@@ -347,3 +347,11 @@ table.preview tr.hdr td { color: var(--muted); text-decoration: line-through; }
 .dup-hint { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: .92rem; }
 .dup-hint.is-dup { background: var(--lime-soft); }
 .dup-hint.is-similar { background: var(--orange-soft); }
+
+/* topics */
+.topic-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; }
+.chip-btn { padding: 4px 12px; border-radius: 999px; font-size: .88rem; background: var(--card); }
+.chip-btn small { color: var(--muted); margin-left: 2px; }
+.chip-btn.on { background: var(--purple-soft); border-color: var(--purple); font-weight: 600; }
+.topic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--purple-soft); }
+.review-topic { display: flex; justify-content: flex-end; margin-bottom: 8px; }

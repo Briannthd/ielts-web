@@ -35,10 +35,10 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-speak]");
   if (b) { e.stopPropagation(); speak(b.dataset.speak, b.dataset.rate ? +b.dataset.rate : undefined); }
 });
-const speakBtn = (t, slow) => `<button class="speak" title="Nghe" data-speak="${esc(t)}"${slow ? ' data-rate="0.6"' : ""}>${icon(slow ? "turtle" : "volume-2")}</button>`;
+const speakBtn = (t, slow) => `<button class="speak" title="Listen" data-speak="${esc(t)}"${slow ? ' data-rate="0.6"' : ""}>${icon(slow ? "turtle" : "volume-2")}</button>`;
 
 // ================= routing =================
-const VIEWS = { vocab: renderVocab, review: startReview, quiz: () => {}, grammar: renderNotes, stats: renderStats, ocr: () => {}, settings: renderSettings };
+const VIEWS = { vocab: renderVocab, review: startReview, quiz: () => { fillTopicSelects(); }, grammar: renderNotes, stats: renderStats, ocr: () => {}, settings: renderSettings };
 function route() {
   const tab = (location.hash || "#vocab").slice(1);
   const name = VIEWS[tab] ? tab : "vocab";
@@ -58,6 +58,32 @@ async function refreshBadges() {
   $("#streakBadge").title = activeToday ? "You studied today!" : "Not studied yet today: review a few cards to keep your streak";
   $("#streakBadge").style.opacity = activeToday ? 1 : 0.6;
 }
+
+// ================= topics (from word tags) =================
+const NO_TOPIC = "__none__";
+function wordTopics(w) {
+  const t = (w.tags || "").split(/[,;#]/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return t.length ? [...new Set(t)] : [NO_TOPIC];
+}
+const topicLabel = (t) => (t === NO_TOPIC ? "No topic" : t === "ielts-starter" ? "IELTS starter" : t);
+function inTopic(w, topic) { return !topic || wordTopics(w).includes(topic); }
+async function topicCounts() {
+  const counts = new Map();
+  for (const w of await db.words.toArray()) for (const t of wordTopics(w)) counts.set(t, (counts.get(t) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => (a[0] === NO_TOPIC) - (b[0] === NO_TOPIC) || b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+// keep the three topic dropdowns in sync with the tags in the bank
+async function fillTopicSelects() {
+  const list = await topicCounts();
+  for (const id of ["topicFilter", "reviewTopic", "quizTopic"]) {
+    const sel = $("#" + id); if (!sel) continue;
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">All topics</option>` + list.map(([t, n]) => `<option value="${esc(t)}">${esc(topicLabel(t))} (${n})</option>`).join("");
+    sel.value = list.some(([t]) => t === cur) ? cur : "";
+  }
+  return list;
+}
+let STUDY_TOPIC = "";
 
 // ================= vocabulary =================
 function wordCardHtml(w) {
@@ -96,6 +122,18 @@ async function renderVocab() {
   if (f === "due") list = list.filter((w) => w.due && w.due <= now);
   if (f === "learning") list = list.filter((w) => w.lastReview && w.interval < 21);
   if (f === "mastered") list = list.filter((w) => w.interval >= 21);
+  const topics = await fillTopicSelects();
+  const topic = $("#topicFilter").value;
+  if (topic) list = list.filter((w) => inTopic(w, topic));
+  const real = topics.filter(([t]) => t !== NO_TOPIC);
+  $("#topicChips").innerHTML = real.length
+    ? `<span class="hint">Topics:</span> <button class="chip-btn${topic ? "" : " on"}" data-topic="">All</button>` +
+      topics.map(([t, n]) => `<button class="chip-btn${t === topic ? " on" : ""}" data-topic="${esc(t)}">${esc(topicLabel(t))} <small>${n}</small></button>`).join("")
+    : `<span class="hint">Add tags to your words (e.g. environment, education) to study by topic.</span>`;
+  $("#topicActions").classList.toggle("hidden", !topic);
+  if (topic) $("#topicActions").innerHTML = `<b>${esc(topicLabel(topic))}</b>: ${list.length} words
+    <button class="primary" id="topicReview">${icon("repeat-2")} Review this topic</button>
+    <button id="topicQuiz">${icon("lightbulb")} Quiz this topic</button>`;
   // Only draw a few cards so a big word bank stays fast; "Show more" reveals more.
   const shown = list.slice(0, vocabLimit);
   const rest = list.length - shown.length;
@@ -136,6 +174,16 @@ $("#vocabMore").addEventListener("click", (e) => {
   else if (e.target.closest("#vocabLessBtn")) { vocabLimit = VOCAB_STEP; renderVocab(); }
 });
 $("#search").addEventListener("input", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
+$("#topicFilter").addEventListener("change", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
+$("#topicChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-topic]"); if (!b) return;
+  $("#topicFilter").value = b.dataset.topic; vocabLimit = VOCAB_STEP; renderVocab();
+});
+$("#topicActions").addEventListener("click", (e) => {
+  const t = $("#topicFilter").value;
+  if (e.target.closest("#topicReview")) { STUDY_TOPIC = t; $("#reviewTopic").value = t; location.hash = "#review"; }
+  if (e.target.closest("#topicQuiz")) { $("#quizTopic").value = t; location.hash = "#quiz"; }
+});
 $("#filter").addEventListener("change", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
 
 const DRAFT_FIELDS = [
@@ -278,13 +326,17 @@ $("#bulkAdd").addEventListener("click", () => {
 // ================= review (flashcards) =================
 let RV = null;
 async function startReview() {
-  const queue = await getDueCards(SETTINGS.newPerDay);
+  await fillTopicSelects();
+  $("#reviewTopic").value = STUDY_TOPIC;
+  STUDY_TOPIC = $("#reviewTopic").value;
+  const queue = await getDueCards(SETTINGS.newPerDay, STUDY_TOPIC ? (w) => inTopic(w, STUDY_TOPIC) : null);
   RV = { queue, done: 0, total: queue.length, flipped: false };
   showCard();
 }
+$("#reviewTopic").addEventListener("change", () => { STUDY_TOPIC = $("#reviewTopic").value; startReview(); });
 const EXTRA_NEW = 10;
 async function showDone(area) {
-  const left = await db.words.where("due").equals(0).count();
+  const left = (await db.words.where("due").equals(0).toArray()).filter((w) => inTopic(w, STUDY_TOPIC)).length;
   const more = left
     ? `<button class="primary" id="learnMore">${icon("plus")} Learn ${Math.min(EXTRA_NEW, left)} more new words</button>
        <p class="hint">${left} new words not learned yet.</p>`
@@ -296,7 +348,7 @@ async function showDone(area) {
   const btn = $("#learnMore");
   if (btn) btn.onclick = async () => {
     btn.disabled = true;
-    const fresh = await db.words.where("due").equals(0).sortBy("createdAt");
+    const fresh = (await db.words.where("due").equals(0).sortBy("createdAt")).filter((w) => inTopic(w, STUDY_TOPIC));
     const pick = fresh.slice(0, EXTRA_NEW);
     if (!pick.length) return showDone(area);
     RV.queue.push(...pick); RV.total += pick.length;
@@ -357,7 +409,8 @@ let QZ = null;
 $("#quizStart").addEventListener("click", async () => {
   const types = $$('input[name="qtype"]:checked').map((i) => i.value);
   if (!types.length) return toast("Pick at least one question type");
-  let pool = (await db.words.toArray()).filter((w) => w.meaning);
+  const qTopic = $("#quizTopic").value;
+  let pool = (await db.words.toArray()).filter((w) => w.meaning && inTopic(w, qTopic));
   if (pool.length < 4) return toast("You need at least 4 words with meanings in your bank");
   const all = pool;
   const src = $("#quizSource").value;

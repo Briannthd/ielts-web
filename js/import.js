@@ -195,6 +195,15 @@ $("#fileGo").addEventListener("click", async () => {
             if (orig.example && !orig.exampleVi) f.exampleVi = await translateVi(orig.example).catch(() => "");
           } catch {}
         }
+        // files often have meaning + example but no part of speech: fill it from the free dictionary
+        // (no translation quota used)
+        const hasPos = f.pos || (cur && dup === "merge" && cur.pos);
+        if (!hasPos) {
+          try {
+            const d = await lookupDictionary(f.word);
+            for (const k of ["pos", "ipa", "definition", "synonyms"]) if (!f[k] && d[k]) f[k] = d[k];
+          } catch {}
+        }
       }
       if (!cur) { await addWord(f); added++; }
       else if (dup === "overwrite") { await db.words.update(cur.id, f); updated++; }

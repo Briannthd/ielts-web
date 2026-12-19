@@ -85,6 +85,11 @@ async function renderVocab() {
   const now = endOfToday();
   let list = await db.words.orderBy("createdAt").reverse().toArray();
   $("#wordTotal").textContent = list.length;
+  if (!POSFIX_RUNNING) {
+    const missing = list.filter((w) => !w.pos).length;
+    $("#posFix").classList.toggle("hidden", !missing);
+    if (missing) $("#posFix").innerHTML = `<span>${missing} từ chưa có loại từ (n, v, adj…).</span> <button id="posFixBtn">Bổ sung loại từ</button>`;
+  }
   $("#emptyVocab").classList.toggle("hidden", list.length > 0);
   if (q) list = list.filter((w) => w.word.includes(q) || (w.meaning || "").toLowerCase().includes(q));
   if (f === "new") list = list.filter((w) => !w.lastReview);
@@ -101,6 +106,29 @@ async function renderVocab() {
     : (vocabLimit > VOCAB_STEP ? `<button id="vocabLessBtn">Thu gọn</button>` : "");
   refreshBadges();
 }
+// Fill missing part of speech (and empty IPA / definition) from the free dictionary.
+let POSFIX_RUNNING = false;
+$("#posFix").addEventListener("click", async (e) => {
+  if (!e.target.closest("#posFixBtn") || POSFIX_RUNNING) return;
+  POSFIX_RUNNING = true;
+  const box = $("#posFix");
+  const todo = (await db.words.toArray()).filter((w) => !w.pos);
+  let ok = 0, fail = 0;
+  for (let i = 0; i < todo.length; i++) {
+    const w = todo[i];
+    box.innerHTML = `<span>Đang tra loại từ ${i + 1}/${todo.length}: <b>${esc(w.word)}</b>…</span>`;
+    try {
+      const d = await lookupDictionary(w.word);
+      const upd = {};
+      for (const k of ["pos", "ipa", "definition"]) if (!w[k] && d[k]) upd[k] = d[k];
+      if (upd.pos) { await db.words.update(w.id, upd); ok++; } else fail++;
+    } catch { fail++; }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  POSFIX_RUNNING = false;
+  toast(`Đã bổ sung loại từ cho ${ok} từ` + (fail ? `, ${fail} từ không tra được (thường là cụm từ), bạn có thể bấm sửa để tự điền` : ""), 6000);
+  renderVocab();
+});
 const VOCAB_STEP = 6;
 let vocabLimit = VOCAB_STEP;
 $("#vocabMore").addEventListener("click", (e) => {

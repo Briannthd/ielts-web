@@ -410,13 +410,15 @@ $("#quizStart").addEventListener("click", async () => {
   const types = $$('input[name="qtype"]:checked').map((i) => i.value);
   if (!types.length) return toast("Pick at least one question type");
   const qTopic = $("#quizTopic").value;
-  let pool = (await db.words.toArray()).filter((w) => w.meaning && inTopic(w, qTopic));
-  if (pool.length < 4) return toast("You need at least 4 words with meanings in your bank");
-  const all = pool;
+  // only quiz words you have already studied in Review; other words are used only as wrong options
+  const all = (await db.words.toArray()).filter((w) => w.meaning);
+  if (all.length < 4) return toast("You need at least 4 words with meanings in your bank");
+  let pool = all.filter((w) => w.lastReview && inTopic(w, qTopic));
+  if (!pool.length) return toast(qTopic ? "No learned words in this topic yet. Study some in Review first." : "No learned words yet. Study some in Review first.", 4000);
   const src = $("#quizSource").value;
-  if (src === "recent") pool = pool.sort((a, b) => b.createdAt - a.createdAt).slice(0, 50);
+  if (src === "recent") pool = pool.sort((a, b) => b.lastReview - a.lastReview).slice(0, 50);
   if (src === "weak") pool = pool.sort((a, b) => (b.wrong + b.lapses * 2) - (a.wrong + a.lapses * 2)).slice(0, 30);
-  const n = Math.min(+$("#quizN").value || 10, 50);
+  const n = Math.min(+$("#quizN").value || 10, 50, pool.length);
   const picked = [];
   while (picked.length < n) picked.push(...shuffle(pool));
   QZ = { all, qs: picked.slice(0, n).map((w) => makeQuestion(w, types[Math.floor(Math.random() * types.length)], all)), i: 0, score: 0, wrongs: [] };

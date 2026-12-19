@@ -6,7 +6,7 @@
   <title>IELTS Vocab — learn words every day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261220i" />
+  <link rel="stylesheet" href="style.css?v=20261220j" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>" />
 </head>
 <body>
@@ -19,7 +19,6 @@
     <a href="#vocab" data-tab="vocab"><i data-icon="book-open" class="c-pink"></i> Vocabulary</a>
     <a href="#review" data-tab="review"><i data-icon="repeat-2" class="c-purple"></i> Review <span class="pill" id="dueCount">0</span></a>
     <a href="#quiz" data-tab="quiz"><i data-icon="circle-check-big" class="c-lime"></i> Quiz</a>
-    <a href="#grammar" data-tab="grammar"><i data-icon="pen-line" class="c-orange"></i> Grammar</a>
     <a href="#stats" data-tab="stats"><i data-icon="chart-column" class="c-pink"></i> Stats</a>
     <a href="#ocr" data-tab="ocr"><i data-icon="file-up" class="c-purple"></i> Import</a>
     <a href="#settings" data-tab="settings"><i data-icon="settings" class="c-lime"></i> Settings</a>
@@ -118,24 +117,6 @@
           <p class="hint">The quiz only uses words you have already studied in Review.</p>
         </div>
         <div id="quizArea"></div>
-      </div>
-    </section>
-
-    <!-- ============ GRAMMAR ============ -->
-    <section id="view-grammar" class="view">
-      <div class="grammar-layout">
-        <div class="panel">
-          <div class="row between">
-            <h2>Notes</h2>
-            <div class="row">
-              <label class="button" title="Import a .json notes file (keeps your existing data)"><i data-icon="upload"></i> Import <input type="file" id="noteImport" accept=".json,application/json" hidden /></label>
-              <button id="noteNew" class="primary">+ New</button>
-            </div>
-          </div>
-          <input id="noteSearch" placeholder="Search notes…" />
-          <ul id="noteList" class="note-list"></ul>
-        </div>
-        <div class="panel" id="noteEditor"></div>
       </div>
     </section>
 
@@ -240,11 +221,11 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="vendor/dexie.min.js"></script>
-  <script src="js/icons.js?v=20261220i"></script>
-  <script src="js/seed.js?v=20261220i"></script>
-  <script src="js/db.js?v=20261220i"></script>
-  <script src="js/lookup.js?v=20261220i"></script>
-  <script src="js/app.js?v=20261220i"></script>
-  <script src="js/import.js?v=20261220i"></script>
+  <script src="js/icons.js?v=20261220j"></script>
+  <script src="js/seed.js?v=20261220j"></script>
+  <script src="js/db.js?v=20261220j"></script>
+  <script src="js/lookup.js?v=20261220j"></script>
+  <script src="js/app.js?v=20261220j"></script>
+  <script src="js/import.js?v=20261220j"></script>
 </body>
 </html>

@@ -38,7 +38,7 @@ document.addEventListener("click", (e) => {
 const speakBtn = (t, slow) => `<button class="speak" title="Listen" data-speak="${esc(t)}"${slow ? ' data-rate="0.6"' : ""}>${icon(slow ? "turtle" : "volume-2")}</button>`;
 
 // ================= routing =================
-const VIEWS = { vocab: renderVocab, review: startReview, quiz: () => { fillTopicSelects(); }, grammar: renderNotes, stats: renderStats, ocr: () => {}, settings: renderSettings };
+const VIEWS = { vocab: renderVocab, review: startReview, quiz: () => { fillTopicSelects(); }, stats: renderStats, ocr: () => {}, settings: renderSettings };
 function route() {
   const tab = (location.hash || "#vocab").slice(1);
   const name = VIEWS[tab] ? tab : "vocab";
@@ -550,120 +550,6 @@ function finishQuiz() {
   $("#qAgain").onclick = () => { $("#quizArea").innerHTML = ""; $("#quizSetup").classList.remove("hidden"); };
 }
 
-// ================= grammar notes =================
-let currentNote = null;
-function md(src) {
-  const inline = (s) => esc(s)
-    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<i>$2</i>")
-    .replace(/`(.+?)`/g, "<code>$1</code>");
-  let html = "", inList = false;
-  for (const line of src.split("\n")) {
-    const li = line.match(/^\s*[-*]\s+(.*)/);
-    if (li) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(li[1])}</li>`; continue; }
-    if (inList) { html += "</ul>"; inList = false; }
-    const h = line.match(/^(#{1,3})\s+(.*)/);
-    if (h) html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`;
-    else if (line.startsWith(">")) html += `<blockquote>${inline(line.replace(/^>\s?/, ""))}</blockquote>`;
-    else if (line.trim()) html += `<p>${inline(line)}</p>`;
-  }
-  return html + (inList ? "</ul>" : "");
-}
-const NOTE_SECTIONS = [
-  ["t1", "Writing Task 1"], ["t2", "Writing Task 2"], ["wg", "Writing (general)"], ["other", "Other notes"]
-];
-const collapsedSections = new Set();
-function noteSection(n) {
-  const s = ((n.tags || "") + " " + (n.title || "")).toLowerCase();
-  if (/task\s*1/.test(s)) return "t1";
-  if (/task\s*2/.test(s)) return "t2";
-  if (/writing/.test(s)) return "wg";
-  return "other";
-}
-// List label: drop the "Task 1 · " / "Chung · " prefix (the section header already says it)
-// and show the "06." number as a small badge. The stored title is unchanged.
-function splitNoteTitle(full) {
-  const m = full.match(/^(Task\s*\d|Chung)\s*·\s*(?:(\d+)\.\s*)?(.+)$/i);
-  if (!m) return { prefix: "", num: "", label: full };
-  return { prefix: m[1] + (m[2] ? " · " + m[2] : ""), num: m[2] || "", label: m[3] };
-}
-document.addEventListener("click", () => $("#nMenuPop")?.classList.add("hidden"));
-function noteItemHtml(n) {
-  const full = n.title || "(untitled)";
-  const t = splitNoteTitle(full);
-  const num = t.num ? `<span class="nnum">${esc(t.num)}</span>` : "";
-  const label = t.label;
-  return `<li data-note="${n.id}" class="${n.id === currentNote ? "active" : ""}" title="${esc(full)}">${num}<span class="nlabel">${esc(label)}</span></li>`;
-}
-function noteSort(a, b) {
-  const oa = a.order ?? Infinity, ob = b.order ?? Infinity;
-  if (oa !== ob) return oa - ob;
-  return (b.updatedAt || 0) - (a.updatedAt || 0);
-}
-async function renderNotes() {
-  const q = $("#noteSearch").value.trim().toLowerCase();
-  let notes = await db.notes.toArray();
-  if (q) notes = notes.filter((n) => (n.title + n.content + (n.tags || "")).toLowerCase().includes(q));
-  const groups = NOTE_SECTIONS.map(([key, label]) => ({ key, label, items: notes.filter((n) => noteSection(n) === key).sort(noteSort) }))
-    .filter((g) => g.items.length);
-  $("#noteList").innerHTML = groups.map((g) => {
-    const closed = collapsedSections.has(g.key) && !q;
-    return `<li class="note-sec${closed ? " closed" : ""}" data-sec="${g.key}"><span>${esc(g.label)}</span><span class="count">${g.items.length}</span></li>` +
-      (closed ? "" : g.items.map((n) => noteItemHtml(n)).join(""));
-  }).join("") || '<li class="hint">No notes yet</li>';
-  const first = groups[0]?.items[0];
-  if (!currentNote && first) openNote(first.id, false);
-  else if (!notes.length) $("#noteEditor").innerHTML = '<p class="empty">Click "+ New" to write your first grammar note, or "Import" to load a notes file.</p>';
-}
-$("#noteSearch").addEventListener("input", renderNotes);
-$("#noteList").addEventListener("click", (e) => {
-  const sec = e.target.closest("[data-sec]");
-  if (sec) { const k = sec.dataset.sec; collapsedSections.has(k) ? collapsedSections.delete(k) : collapsedSections.add(k); renderNotes(); return; }
-  const li = e.target.closest("[data-note]"); if (li) openNote(+li.dataset.note, false);
-});
-$("#noteImport").addEventListener("change", async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    const r = await importNotes(await f.text());
-    currentNote = null; await renderNotes();
-    toast(`Imported: ${r.added} notes added, ${r.updated} updated` + (r.kept ? `, ${r.kept} already there skipped` : ""), 4000);
-  } catch (err) { toast("Import failed: " + err.message, 4000); }
-  e.target.value = "";
-});
-$("#noteNew").addEventListener("click", async () => {
-  const id = await db.notes.add({ title: "New note", tags: "", content: "", updatedAt: Date.now() });
-  currentNote = id; await renderNotes(); openNote(id, true);
-});
-async function openNote(id, edit) {
-  currentNote = id;
-  $$("#noteList li").forEach((li) => li.classList.toggle("active", +li.dataset.note === id));
-  const n = await db.notes.get(id); if (!n) return;
-  const ed = $("#noteEditor");
-  if (!edit) {
-    const t = splitNoteTitle(n.title || "(untitled)");
-    const kicker = t.prefix ? `<div class="note-kicker">${esc(t.prefix)}</div>` : "";
-    ed.innerHTML = `<div class="note-head"><div class="note-head-text">${kicker}<h2 class="note-h">${esc(t.label)}</h2></div>
-      <div class="note-menu"><button id="nMenu" class="icon-btn" title="Options" aria-label="Options">⋯</button>
-        <div class="note-menu-pop hidden" id="nMenuPop"><button id="nEdit">Edit note</button><button id="nDel" class="danger-text">Delete note</button></div></div></div>
-      <div class="md">${md(n.content || "")}</div>`;
-    $("#nMenu").onclick = (e) => { e.stopPropagation(); $("#nMenuPop").classList.toggle("hidden"); };
-    $("#nEdit").onclick = () => openNote(id, true);
-  } else {
-    ed.innerHTML = `<input class="note-title" id="nTitle" value="${esc(n.title)}" />
-      <input id="nTags" placeholder="Tags, e.g. tense, writing task 2" value="${esc(n.tags || "")}" style="width:100%;margin-bottom:8px" />
-      <textarea id="nContent" rows="16" placeholder="Write your note. Supports: ## heading, **bold**, *italic*, - bullet, > tip">${esc(n.content)}</textarea>
-      <div class="row" style="margin-top:8px"><button class="primary" id="nSave">${icon("save")} Save</button><button id="nDel" class="danger">Delete</button></div>`;
-    $("#nSave").onclick = async () => {
-      await db.notes.update(id, { title: $("#nTitle").value.trim() || "Note", tags: $("#nTags").value.trim(), content: $("#nContent").value, updatedAt: Date.now() });
-      toast("Note saved"); await renderNotes(); openNote(id, false);
-    };
-  }
-  $("#nDel").onclick = async () => {
-    if (!confirm("Delete this note?")) return;
-    await db.notes.delete(id); currentNote = null; renderNotes();
-  };
-}
-
 // ================= stats =================
 async function renderStats() {
   const words = await db.words.toArray();
@@ -845,7 +731,7 @@ $("#importFile").addEventListener("change", async (e) => {
   try {
     const r = await importAll(await f.text());
     SETTINGS = await getSettings(); renderSettings();
-    $("#dataStatus").textContent = `Restored: ${r.addedW} words added, ${r.updW} updated; ${r.addedN} notes added, ${r.updN} updated.`;
+    $("#dataStatus").textContent = `Restored: ${r.addedW} words added, ${r.updW} updated.`;
     refreshBadges();
   } catch (err) { $("#dataStatus").textContent = "" + err.message; }
   e.target.value = "";
@@ -856,10 +742,7 @@ $("#seedBtn").addEventListener("click", async () => {
     if (await db.words.where("word").equals(word).first()) continue;
     await db.words.add({ ...newWord({ word, ipa, pos, meaning, example, exampleVi, tags: "ielts-starter" }) }); n++;
   }
-  for (const note of SEED_NOTES) {
-    if (!(await db.notes.where("title").equals(note.title).first())) await db.notes.add({ ...note, updatedAt: Date.now() });
-  }
-  $("#dataStatus").textContent = `Added ${n} sample words and the sample grammar notes.`;
+  $("#dataStatus").textContent = `Added ${n} sample words.`;
   refreshBadges();
 });
 $("#wipeBtn").addEventListener("click", async () => {
@@ -873,11 +756,6 @@ $("#wipeBtn").addEventListener("click", async () => {
   hydrateIcons();
   try { await navigator.storage?.persist?.(); } catch {}
   SETTINGS = await getSettings();
-  // first run: add the grammar notes so the tab isn't empty
-  if (!(await db.notes.count()) && !SETTINGS.seededNotes) {
-    await db.notes.bulkAdd(SEED_NOTES.map((n) => ({ ...n, updatedAt: Date.now() })));
-    await saveSettings({ seededNotes: true });
-  }
   route();
   // gentle backup reminder every 14 days once there is data
   refreshBadges();

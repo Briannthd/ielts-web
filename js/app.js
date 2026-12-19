@@ -170,20 +170,71 @@ function showDraft(d, notes = [], editingId = null) {
         await addWord(f);
         toast(`Đã thêm "${f.word}"`);
       }
-      $("#draft").innerHTML = ""; $("#addWord").value = ""; $("#addWord").focus();
+      $("#draft").innerHTML = ""; $("#addWord").value = ""; $("#dupHint").className = "dup-hint hidden"; $("#addWord").focus();
       renderVocab();
     } catch (e) { toast(e.message, 4000); }
   };
 }
 
+// ---- duplicate check before adding ----
+function normWord(w) { return (w || "").trim().toLowerCase().replace(/\s+/g, " "); }
+// simple English word-form candidates: declines/declined/declining -> decline, studies -> study...
+function baseForms(w) {
+  const out = new Set();
+  const add = (x) => x && x !== w && x.length > 2 && out.add(x);
+  if (w.includes(" ")) return [...out];
+  if (/ies$/.test(w)) add(w.slice(0, -3) + "y");
+  if (/es$/.test(w)) add(w.slice(0, -2));
+  if (/s$/.test(w)) add(w.slice(0, -1));
+  if (/ied$/.test(w)) add(w.slice(0, -3) + "y");
+  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
+  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); }
+  if (/ly$/.test(w)) add(w.slice(0, -2));
+  add(w + "s"); add(w + "ed"); add(w + "ing"); add(w + "ly");
+  return [...out];
+}
+async function findExisting(raw) {
+  const w = normWord(raw);
+  if (!w) return {};
+  const exact = await db.words.where("word").equals(w).first();
+  if (exact) return { exact };
+  const forms = baseForms(w);
+  const similar = forms.length ? await db.words.where("word").anyOf(forms).toArray() : [];
+  return { similar };
+}
+async function showDupHint() {
+  const raw = $("#addWord").value;
+  const { exact, similar } = await findExisting(raw);
+  if (normWord(raw) !== normWord($("#addWord").value)) return; // user kept typing
+  const box = $("#dupHint");
+  if (exact) {
+    box.innerHTML = `${icon("circle-check-big")} <b>"${esc(exact.word)}"</b> đã có trong kho${exact.meaning ? `: ${esc(exact.meaning)}` : ""}. <a href="#" data-showword="${exact.id}">Xem thẻ</a>`;
+    box.className = "dup-hint is-dup";
+  } else if (similar && similar.length) {
+    box.innerHTML = `${icon("triangle-alert")} Kho đã có từ gần giống: ${similar.map((x) => `<b>${esc(x.word)}</b>`).join(", ")}. Vẫn có thể thêm nếu đây là từ khác.`;
+    box.className = "dup-hint is-similar";
+  } else { box.className = "dup-hint hidden"; box.innerHTML = ""; }
+}
+let dupTimer = null;
+$("#addWord").addEventListener("input", () => { clearTimeout(dupTimer); dupTimer = setTimeout(showDupHint, 200); });
+$("#dupHint").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-showword]"); if (!a) return;
+  e.preventDefault();
+  const w = await db.words.get(+a.dataset.showword); if (!w) return;
+  $("#search").value = w.word; $("#filter").value = "all"; vocabLimit = VOCAB_STEP; await renderVocab();
+  $("#wordList").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 $("#addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const word = $("#addWord").value.trim();
+  const word = normWord($("#addWord").value);
   if (!word) return;
-  if (await db.words.where("word").equals(word.toLowerCase()).first()) return toast(`"${word}" đã có trong kho`);
+  if ((await findExisting(word)).exact) { await showDupHint(); return toast(`"${word}" đã có trong kho, không tra lại`); }
   const btn = $("#addForm button"); btn.disabled = true; btn.textContent = "Đang tra…";
   try {
     const { draft, notes } = await lookupWord(word, SETTINGS);
+    if (draft.word && normWord(draft.word) !== word && (await findExisting(draft.word)).exact)
+      notes.unshift(`Từ gốc "${draft.word}" đã có trong kho. Kiểm tra lại trước khi lưu để tránh trùng.`);
     showDraft(draft, notes);
   } finally { btn.disabled = false; btn.innerHTML = icon("search") + " Tra &amp; thêm"; }
 });
@@ -208,7 +259,7 @@ document.querySelector("[data-focus-add]").addEventListener("click", (e) => {
 async function addMany(words, statusEl) {
   let ok = 0, skip = 0, fail = 0;
   for (let i = 0; i < words.length; i++) {
-    const w = words[i].trim().toLowerCase(); if (!w) continue;
+    const w = normWord(words[i]); if (!w) continue;
     statusEl.textContent = `Đang tra ${i + 1}/${words.length}: ${w}…`;
     if (await db.words.where("word").equals(w).first()) { skip++; continue; }
     try {

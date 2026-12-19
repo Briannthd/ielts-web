@@ -344,3 +344,6 @@ table.preview tr.hdr td { color: var(--muted); text-decoration: line-through; }
 .vocab-more { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
 .vocab-more:empty { display: none; }
 .pos-fix { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--orange-soft); font-size: .92rem; }
+.dup-hint { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: .92rem; }
+.dup-hint.is-dup { background: var(--lime-soft); }
+.dup-hint.is-similar { background: var(--orange-soft); }

@@ -35,7 +35,7 @@ async function saveSettings(obj) {
 // ---------- words ----------
 function newWord(fields) {
   return {
-    word: fields.word.trim().toLowerCase(),
+    word: fields.word.trim().toLowerCase().replace(/\s+/g, " "),
     ipa: fields.ipa || "",
     pos: fields.pos || "",
     meaning: fields.meaning || "",

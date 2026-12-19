@@ -6,7 +6,7 @@
   <title>IELTS Vocab — học từ mỗi ngày</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261220d" />
+  <link rel="stylesheet" href="style.css?v=20261220e" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>" />
 </head>
 <body>
@@ -52,6 +52,7 @@
           <input id="addWord" placeholder="Gõ từ tiếng Anh, ví dụ: sustainable" autocomplete="off" required />
           <button type="submit" class="primary"><i data-icon="search"></i> Tra &amp; thêm</button>
         </form>
+        <div id="dupHint" class="dup-hint hidden"></div>
         <p class="hint">Web sẽ tự tra phiên âm, nghĩa tiếng Việt và câu ví dụ. Bạn có thể sửa lại trước khi lưu.</p>
         <div id="draft"></div>
         <details>
@@ -159,6 +160,7 @@
               <select id="fileDup"><option value="skip">Bỏ qua</option><option value="merge">Điền thêm thông tin còn trống</option><option value="overwrite">Ghi đè</option></select>
             </label>
           </div>
+          <p id="fileDupInfo" class="hint"></p>
           <button id="fileGo" class="primary"><i data-icon="download"></i> Nhập <span id="fileCount">0</span> từ</button>
           <span id="fileStatus" class="hint"></span>
         </div>
@@ -233,11 +235,11 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="vendor/dexie.min.js"></script>
-  <script src="js/icons.js?v=20261220d"></script>
-  <script src="js/seed.js?v=20261220d"></script>
-  <script src="js/db.js?v=20261220d"></script>
-  <script src="js/lookup.js?v=20261220d"></script>
-  <script src="js/app.js?v=20261220d"></script>
-  <script src="js/import.js?v=20261220d"></script>
+  <script src="js/icons.js?v=20261220e"></script>
+  <script src="js/seed.js?v=20261220e"></script>
+  <script src="js/db.js?v=20261220e"></script>
+  <script src="js/lookup.js?v=20261220e"></script>
+  <script src="js/app.js?v=20261220e"></script>
+  <script src="js/import.js?v=20261220e"></script>
 </body>
 </html>

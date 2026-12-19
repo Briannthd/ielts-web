@@ -121,8 +121,16 @@ function renderImportPreview() {
   const head = `<tr>${[...Array(n)].map((_, i) => `<th>${sel(i)}</th>`).join("")}</tr>`;
   const body = rows.slice(0, 8).map((r, k) => `<tr class="${header && k === 0 ? "hdr" : ""}">${[...Array(n)].map((_, i) => `<td title="${esc(r[i] ?? "")}">${esc(r[i] ?? "")}</td>`).join("")}</tr>`).join("");
   $("#filePreview").innerHTML = head + body;
-  const count = importRows().length;
+  const items = importRows();
+  const count = items.length;
   $("#fileCount").textContent = count;
+  // tell the user up front how many of these words are already in the bank
+  db.words.where("word").anyOf(items.map((f) => f.word)).toArray().then((have) => {
+    const el = $("#fileDupInfo"); if (!el) return;
+    el.textContent = have.length
+      ? `${have.length}/${count} từ đã có trong kho (${have.slice(0, 5).map((w) => w.word).join(", ")}${have.length > 5 ? "…" : ""}). Chọn cách xử lý ở ô "Từ đã có trong kho".`
+      : count ? "Không có từ nào trùng với kho." : "";
+  });
   $("#fileGo").disabled = !count || !map.includes("word");
   if (rows.length > 8) $("#filePreview").insertAdjacentHTML("beforeend", `<tr><td colspan="${n}" class="hint">… và ${rows.length - 8} dòng nữa</td></tr>`);
 }

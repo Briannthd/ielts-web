@@ -91,11 +91,24 @@ async function renderVocab() {
   if (f === "due") list = list.filter((w) => w.due && w.due <= now);
   if (f === "learning") list = list.filter((w) => w.lastReview && w.interval < 21);
   if (f === "mastered") list = list.filter((w) => w.interval >= 21);
-  $("#wordList").innerHTML = list.slice(0, 300).map(wordCardHtml).join("");
+  // Only draw a few cards so a big word bank stays fast; "Xem thêm" reveals more.
+  const shown = list.slice(0, vocabLimit);
+  const rest = list.length - shown.length;
+  $("#wordList").innerHTML = shown.map(wordCardHtml).join("");
+  $("#vocabMore").innerHTML = rest > 0
+    ? `<button id="vocabMoreBtn">Xem thêm ${Math.min(rest, VOCAB_STEP)} từ (còn ${rest} từ ẩn)</button>`
+      + (vocabLimit > VOCAB_STEP ? ` <button id="vocabLessBtn">Thu gọn</button>` : "")
+    : (vocabLimit > VOCAB_STEP ? `<button id="vocabLessBtn">Thu gọn</button>` : "");
   refreshBadges();
 }
-$("#search").addEventListener("input", renderVocab);
-$("#filter").addEventListener("change", renderVocab);
+const VOCAB_STEP = 6;
+let vocabLimit = VOCAB_STEP;
+$("#vocabMore").addEventListener("click", (e) => {
+  if (e.target.closest("#vocabMoreBtn")) { vocabLimit += VOCAB_STEP; renderVocab(); }
+  else if (e.target.closest("#vocabLessBtn")) { vocabLimit = VOCAB_STEP; renderVocab(); }
+});
+$("#search").addEventListener("input", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
+$("#filter").addEventListener("change", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
 
 const DRAFT_FIELDS = [
   ["word", "Từ"], ["ipa", "Phiên âm"], ["pos", "Từ loại"], ["meaning", "Nghĩa tiếng Việt"],

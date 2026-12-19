@@ -340,3 +340,6 @@ table.preview tr.hdr td { color: var(--muted); text-decoration: line-through; }
 .note-menu-pop button { border: none; background: none; text-align: left; padding: 8px 10px; border-radius: 8px; }
 .note-menu-pop button:hover { background: var(--brand-soft); }
 .note-menu-pop .danger-text { color: var(--bad); }
+
+.vocab-more { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.vocab-more:empty { display: none; }

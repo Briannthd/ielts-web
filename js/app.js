@@ -396,11 +396,17 @@ function noteSection(n) {
 }
 // List label: drop the "Task 1 · " / "Chung · " prefix (the section header already says it)
 // and show the "06." number as a small badge. The stored title is unchanged.
+function splitNoteTitle(full) {
+  const m = full.match(/^(Task\s*\d|Chung)\s*·\s*(?:(\d+)\.\s*)?(.+)$/i);
+  if (!m) return { prefix: "", num: "", label: full };
+  return { prefix: m[1] + (m[2] ? " · " + m[2] : ""), num: m[2] || "", label: m[3] };
+}
+document.addEventListener("click", () => $("#nMenuPop")?.classList.add("hidden"));
 function noteItemHtml(n) {
   const full = n.title || "(chưa đặt tên)";
-  const m = full.match(/^(?:Task\s*\d|Chung)\s*·\s*(?:(\d+)\.\s*)?(.+)$/i);
-  const num = m && m[1] ? `<span class="nnum">${esc(m[1])}</span>` : "";
-  const label = m ? m[2] : full;
+  const t = splitNoteTitle(full);
+  const num = t.num ? `<span class="nnum">${esc(t.num)}</span>` : "";
+  const label = t.label;
   return `<li data-note="${n.id}" class="${n.id === currentNote ? "active" : ""}" title="${esc(full)}">${num}<span class="nlabel">${esc(label)}</span></li>`;
 }
 function noteSort(a, b) {
@@ -448,9 +454,13 @@ async function openNote(id, edit) {
   const n = await db.notes.get(id); if (!n) return;
   const ed = $("#noteEditor");
   if (!edit) {
-    ed.innerHTML = `<div class="row between"><h2>${esc(n.title)}</h2><div class="row">
-      <button id="nEdit">${icon("pencil")} Sửa</button><button id="nDel" class="danger">Xoá</button></div></div>
-      ${n.tags ? `<div class="hint">#${esc(n.tags)}</div>` : ""}<div class="md">${md(n.content || "")}</div>`;
+    const t = splitNoteTitle(n.title || "(chưa đặt tên)");
+    const kicker = t.prefix ? `<div class="note-kicker">${esc(t.prefix)}</div>` : "";
+    ed.innerHTML = `<div class="note-head"><div class="note-head-text">${kicker}<h2 class="note-h">${esc(t.label)}</h2></div>
+      <div class="note-menu"><button id="nMenu" class="icon-btn" title="Tuỳ chọn" aria-label="Tuỳ chọn">⋯</button>
+        <div class="note-menu-pop hidden" id="nMenuPop"><button id="nEdit">Sửa ghi chú</button><button id="nDel" class="danger-text">Xoá ghi chú</button></div></div></div>
+      <div class="md">${md(n.content || "")}</div>`;
+    $("#nMenu").onclick = (e) => { e.stopPropagation(); $("#nMenuPop").classList.toggle("hidden"); };
     $("#nEdit").onclick = () => openNote(id, true);
   } else {
     ed.innerHTML = `<input class="note-title" id="nTitle" value="${esc(n.title)}" />

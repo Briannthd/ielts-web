@@ -1,8 +1,8 @@
 // Import vocabulary from Excel / CSV / TXT files.
 const IMPORT_FIELDS = [
-  ["", "Bỏ qua"], ["word", "Từ"], ["ipa", "Phiên âm"], ["pos", "Từ loại"], ["meaning", "Nghĩa tiếng Việt"],
-  ["definition", "Định nghĩa (EN)"], ["example", "Câu ví dụ"], ["exampleVi", "Dịch câu ví dụ"],
-  ["synonyms", "Đồng nghĩa"], ["tags", "Nhãn"]
+  ["", "Skip"], ["word", "Word"], ["ipa", "IPA"], ["pos", "Part of speech"], ["meaning", "Vietnamese meaning"],
+  ["definition", "Definition (EN)"], ["example", "Example sentence"], ["exampleVi", "Example translation"],
+  ["synonyms", "Synonyms"], ["tags", "Tags"]
 ];
 // order matters: more specific patterns first
 const HEADER_PATTERNS = [
@@ -59,7 +59,7 @@ function loadXlsx() {
   if (window.XLSX) return Promise.resolve();
   return (xlsxLoading ||= new Promise((res, rej) => {
     const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js";
-    s.onload = res; s.onerror = () => rej(new Error("Không tải được thư viện đọc Excel"));
+    s.onload = res; s.onerror = () => rej(new Error("Couldn't load the Excel reader"));
     document.head.appendChild(s);
   }));
 }
@@ -128,11 +128,11 @@ function renderImportPreview() {
   db.words.where("word").anyOf(items.map((f) => f.word)).toArray().then((have) => {
     const el = $("#fileDupInfo"); if (!el) return;
     el.textContent = have.length
-      ? `${have.length}/${count} từ đã có trong kho (${have.slice(0, 5).map((w) => w.word).join(", ")}${have.length > 5 ? "…" : ""}). Chọn cách xử lý ở ô "Từ đã có trong kho".`
-      : count ? "Không có từ nào trùng với kho." : "";
+      ? `${have.length}/${count} words are already in your bank (${have.slice(0, 5).map((w) => w.word).join(", ")}${have.length > 5 ? "…" : ""}). Choose what to do in "Words already in your bank".`
+      : count ? "None of these words are in your bank yet." : "";
   });
   $("#fileGo").disabled = !count || !map.includes("word");
-  if (rows.length > 8) $("#filePreview").insertAdjacentHTML("beforeend", `<tr><td colspan="${n}" class="hint">… và ${rows.length - 8} dòng nữa</td></tr>`);
+  if (rows.length > 8) $("#filePreview").insertAdjacentHTML("beforeend", `<tr><td colspan="${n}" class="hint">… and ${rows.length - 8} more rows</td></tr>`);
 }
 function importRows() {
   const { rows, map, header } = IMP;
@@ -153,19 +153,19 @@ function importRows() {
 $("#fileImport").addEventListener("change", async (e) => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file) return;
-  $("#fileName").textContent = "Đang đọc " + file.name + "…";
+  $("#fileName").textContent = "Reading " + file.name + "…";
   try {
     const rows = (await readImportFile(file)).filter((r) => r.some((c) => String(c).trim()));
-    if (!rows.length) throw new Error("File trống");
+    if (!rows.length) throw new Error("The file is empty");
     const header = guessHeader(rows[0]);
     IMP = { rows, header, map: guessMap(rows, header) };
     $("#fileHeader").checked = header;
-    $("#fileName").textContent = `${file.name}: ${rows.length} dòng`;
+    $("#fileName").textContent = `${file.name}: ${rows.length} rows`;
     $("#fileStatus").textContent = "";
     $("#fileMap").classList.remove("hidden");
     renderImportPreview();
   } catch (err) {
-    $("#fileName").textContent = "Lỗi: " + err.message;
+    $("#fileName").textContent = "Error: " + err.message;
   }
 });
 $("#filePreview").addEventListener("change", (e) => {
@@ -182,13 +182,13 @@ $("#fileGo").addEventListener("click", async () => {
   const items = importRows();
   const doLookup = $("#fileLookup").checked;
   const dup = $("#fileDup").value;
-  if (doLookup && items.length > 80 && !confirm(`Tự tra ${items.length} từ sẽ mất vài phút, và dịch miễn phí có giới hạn mỗi ngày. Tiếp tục?`)) return;
+  if (doLookup && items.length > 80 && !confirm(`Looking up ${items.length} words will take a few minutes, and free translation has a daily limit. Continue?`)) return;
   const st = $("#fileStatus"), btn = $("#fileGo");
   btn.disabled = true;
   let added = 0, updated = 0, skipped = 0, failed = 0;
   for (let i = 0; i < items.length; i++) {
     const f = items[i];
-    st.textContent = `Đang nhập ${i + 1}/${items.length}: ${f.word}…`;
+    st.textContent = `Importing ${i + 1}/${items.length}: ${f.word}…`;
     try {
       const cur = await db.words.where("word").equals(f.word).first();
       if (cur && dup === "skip") { skipped++; continue; }
@@ -222,9 +222,9 @@ $("#fileGo").addEventListener("click", async () => {
       }
     } catch { failed++; }
   }
-  st.textContent = `Xong: thêm ${added} từ mới, cập nhật ${updated}, bỏ qua ${skipped}${failed ? ", lỗi " + failed : ""}.`;
+  st.textContent = `Done: ${added} new words added, ${updated} updated, ${skipped} skipped${failed ? ", " + failed + " failed" : ""}.`;
   btn.disabled = false;
-  toast(`Đã nhập ${added} từ mới`);
+  toast(`Imported ${added} new words`);
   refreshBadges();
 });
 function nonEmpty(o) { return Object.fromEntries(Object.entries(o).filter(([, v]) => v)); }
@@ -232,10 +232,10 @@ function nonEmpty(o) { return Object.fromEntries(Object.entries(o).filter(([, v]
 $("#fileTemplate").addEventListener("click", async () => {
   await loadXlsx();
   const rows = [
-    ["Từ", "Phiên âm", "Từ loại", "Nghĩa", "Câu ví dụ", "Dịch câu ví dụ", "Đồng nghĩa", "Nhãn"],
+    ["Word", "IPA", "Part of speech", "Meaning", "Example", "Example translation", "Synonyms", "Tags"],
     ["sustainable", "/səˈsteɪnəbl/", "adj", "bền vững", "We need more sustainable sources of energy.", "Chúng ta cần thêm nguồn năng lượng bền vững.", "eco-friendly", "environment"],
     ["tackle", "/ˈtækl/", "v", "giải quyết (vấn đề khó)", "The city must tackle traffic jams.", "Thành phố phải giải quyết kẹt xe.", "deal with", "city"],
-    ["resilient", "", "", "", "", "", "", "Chỉ cần cột Từ, phần trống sẽ tự tra"]
+    ["resilient", "", "", "", "", "", "", "Only the Word column is required; blanks are looked up"]
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [14, 16, 8, 24, 44, 44, 16, 16].map((w) => ({ wch: w }));

@@ -52,16 +52,16 @@ function newWord(fields) {
 }
 async function addWord(fields) {
   const w = newWord(fields);
-  if (!w.word) throw new Error("Từ trống");
+  if (!w.word) throw new Error("The word is empty");
   const exists = await db.words.where("word").equals(w.word).first();
-  if (exists) throw new Error(`"${w.word}" đã có trong kho`);
+  if (exists) throw new Error(`"${w.word}" is already in your bank`);
   const id = await db.words.add(w);
   await logActivity({ added: 1 });
   return id;
 }
 
 // ---------- spaced repetition (SM-2 style) ----------
-// grade: 0 = Quên, 1 = Khó, 2 = Nhớ, 3 = Dễ
+// grade: 0 = Again, 1 = Hard, 2 = Good, 3 = Easy
 function schedule(w, grade, now = Date.now()) {
   const s = { interval: w.interval || 0, ease: w.ease || 2.5, reps: w.reps || 0, lapses: w.lapses || 0 };
   if (grade === 0) {
@@ -86,8 +86,8 @@ function schedule(w, grade, now = Date.now()) {
 }
 function previewInterval(w, grade) {
   const r = schedule(w, grade);
-  if (grade === 0) return "10 phút";
-  return r.interval + " ngày";
+  if (grade === 0) return "10 min";
+  return r.interval + (r.interval === 1 ? " day" : " days");
 }
 
 async function getDueCards(newLimit) {
@@ -156,7 +156,7 @@ async function exportAll() {
 }
 async function importAll(json) {
   const data = JSON.parse(json);
-  if (data.app !== "ielts-vocab") throw new Error("File không phải bản sao lưu của web này");
+  if (data.app !== "ielts-vocab") throw new Error("This file is not a backup from this site");
   let addedW = 0, updW = 0, addedN = 0, updN = 0;
   await db.transaction("rw", db.words, db.notes, db.activity, db.settings, async () => {
     for (const w of data.words || []) {
@@ -195,6 +195,6 @@ async function mergeNotes(list) {
 async function importNotes(json) {
   const data = JSON.parse(json);
   const list = Array.isArray(data) ? data : data.notes;
-  if (!Array.isArray(list)) throw new Error("File không có ghi chú nào");
+  if (!Array.isArray(list)) throw new Error("This file has no notes");
   return db.transaction("rw", db.notes, () => mergeNotes(list));
 }

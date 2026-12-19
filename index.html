@@ -1,28 +1,28 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IELTS Vocab — học từ mỗi ngày</title>
+  <title>IELTS Vocab — learn words every day</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261220e" />
+  <link rel="stylesheet" href="style.css?v=20261220f" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">ielts<span>_vocab</span></div>
-    <div class="streak" id="streakBadge" title="Chuỗi ngày học">0</div>
+    <div class="streak" id="streakBadge" title="Study streak">0</div>
   </header>
 
   <nav class="tabs" id="tabs">
-    <a href="#vocab" data-tab="vocab"><i data-icon="book-open" class="c-pink"></i> Từ vựng</a>
-    <a href="#review" data-tab="review"><i data-icon="repeat-2" class="c-purple"></i> Ôn tập <span class="pill" id="dueCount">0</span></a>
+    <a href="#vocab" data-tab="vocab"><i data-icon="book-open" class="c-pink"></i> Vocabulary</a>
+    <a href="#review" data-tab="review"><i data-icon="repeat-2" class="c-purple"></i> Review <span class="pill" id="dueCount">0</span></a>
     <a href="#quiz" data-tab="quiz"><i data-icon="circle-check-big" class="c-lime"></i> Quiz</a>
-    <a href="#grammar" data-tab="grammar"><i data-icon="pen-line" class="c-orange"></i> Ngữ pháp</a>
-    <a href="#stats" data-tab="stats"><i data-icon="chart-column" class="c-pink"></i> Thống kê</a>
-    <a href="#ocr" data-tab="ocr"><i data-icon="file-up" class="c-purple"></i> Nhập từ</a>
-    <a href="#settings" data-tab="settings"><i data-icon="settings" class="c-lime"></i> Cài đặt</a>
+    <a href="#grammar" data-tab="grammar"><i data-icon="pen-line" class="c-orange"></i> Grammar</a>
+    <a href="#stats" data-tab="stats"><i data-icon="chart-column" class="c-pink"></i> Stats</a>
+    <a href="#ocr" data-tab="ocr"><i data-icon="file-up" class="c-purple"></i> Import</a>
+    <a href="#settings" data-tab="settings"><i data-icon="settings" class="c-lime"></i> Settings</a>
   </nav>
 
   <main>
@@ -33,54 +33,54 @@
           <path d="M120 230 C 220 300, 300 160, 380 250 S 560 300, 620 220 S 780 120, 860 250" />
           <path d="M60 120 C 160 40, 260 60, 330 30 S 600 10, 700 60 S 900 20, 960 90" />
         </svg>
-        <div class="tag-float">✦ người bạn đồng hành luyện IELTS mỗi ngày</div>
+        <div class="tag-float">✦ your daily IELTS study buddy</div>
         <div class="tiles">
-          <a href="#vocab" class="tile t-pink" data-focus-add><span class="chip">học từ mới</span><b>thêm từ<br />vào kho</b><span class="big"><i data-icon="book-open"></i></span></a>
-          <a href="#review" class="tile t-purple"><span class="chip">ôn tập</span><b><span id="heroDue">0</span> thẻ<br />đang chờ</b><span class="big"><i data-icon="layers"></i></span></a>
-          <a href="#quiz" class="tile t-lime"><span class="chip">kiểm tra</span><b>làm quiz<br />nhanh</b><span class="big"><i data-icon="lightbulb"></i></span></a>
-          <a href="#ocr" class="tile t-orange"><span class="chip">nhập từ</span><b>từ file excel<br />hoặc ảnh chụp</b><span class="big"><i data-icon="image-plus"></i></span></a>
+          <a href="#vocab" class="tile t-pink" data-focus-add><span class="chip">new words</span><b>add words<br />to your bank</b><span class="big"><i data-icon="book-open"></i></span></a>
+          <a href="#review" class="tile t-purple"><span class="chip">review</span><b><span id="heroDue">0</span> cards<br />waiting</b><span class="big"><i data-icon="layers"></i></span></a>
+          <a href="#quiz" class="tile t-lime"><span class="chip">test</span><b>take a<br />quick quiz</b><span class="big"><i data-icon="lightbulb"></i></span></a>
+          <a href="#ocr" class="tile t-orange"><span class="chip">import</span><b>from excel<br />or screenshots</b><span class="big"><i data-icon="image-plus"></i></span></a>
         </div>
         <div class="hero-row">
           <h1>ielts_vocab</h1>
-          <a href="#review" class="cta">bắt đầu ôn hôm nay</a>
-          <p class="hero-sub">từ 4.5 lên band cao hơn,<br />mỗi ngày một ít</p>
+          <a href="#review" class="cta">start today's review</a>
+          <p class="hero-sub">from 4.5 to a higher band,<br />a little every day</p>
         </div>
       </div>
       <div class="panel">
-        <h2>Thêm từ mới</h2>
+        <h2>Add a new word</h2>
         <form id="addForm" class="row">
-          <input id="addWord" placeholder="Gõ từ tiếng Anh, ví dụ: sustainable" autocomplete="off" required />
-          <button type="submit" class="primary"><i data-icon="search"></i> Tra &amp; thêm</button>
+          <input id="addWord" placeholder="Type an English word, e.g. sustainable" autocomplete="off" required />
+          <button type="submit" class="primary"><i data-icon="search"></i> Look up &amp; add</button>
         </form>
         <div id="dupHint" class="dup-hint hidden"></div>
-        <p class="hint">Web sẽ tự tra phiên âm, nghĩa tiếng Việt và câu ví dụ. Bạn có thể sửa lại trước khi lưu.</p>
+        <p class="hint">The site looks up the IPA, Vietnamese meaning and an example sentence. You can edit them before saving.</p>
         <div id="draft"></div>
         <details>
-          <summary>Thêm nhiều từ cùng lúc</summary>
-          <textarea id="bulkWords" rows="5" placeholder="Mỗi dòng một từ"></textarea>
-          <button id="bulkAdd">Tra &amp; thêm tất cả</button>
+          <summary>Add many words at once</summary>
+          <textarea id="bulkWords" rows="5" placeholder="One word per line"></textarea>
+          <button id="bulkAdd">Look up &amp; add all</button>
           <span id="bulkStatus" class="hint"></span>
         </details>
       </div>
 
       <div class="panel">
         <div class="row between">
-          <h2>Kho từ của bạn (<span id="wordTotal">0</span>)</h2>
+          <h2>Your word bank (<span id="wordTotal">0</span>)</h2>
           <div class="row">
-            <input id="search" placeholder="Tìm từ…" />
+            <input id="search" placeholder="Search words…" />
             <select id="filter">
-              <option value="all">Tất cả</option>
-              <option value="new">Chưa học</option>
-              <option value="due">Đến hạn ôn</option>
-              <option value="learning">Đang học</option>
-              <option value="mastered">Đã thuộc (≥ 21 ngày)</option>
+              <option value="all">All</option>
+              <option value="new">Not learned</option>
+              <option value="due">Due for review</option>
+              <option value="learning">Learning</option>
+              <option value="mastered">Mastered (≥ 21 days)</option>
             </select>
           </div>
         </div>
         <div id="posFix" class="pos-fix hidden"></div>
         <div id="wordList" class="cards"></div>
         <div id="vocabMore" class="vocab-more"></div>
-        <p id="emptyVocab" class="empty hidden">Chưa có từ nào. Thêm từ ở trên, hoặc vào <b>Cài đặt</b> để nạp bộ 40 từ IELTS mẫu.</p>
+        <p id="emptyVocab" class="empty hidden">No words yet. Add one above, or go to <b>Settings</b> to load 40 sample IELTS words.</p>
       </div>
     </section>
 
@@ -95,22 +95,22 @@
     <section id="view-quiz" class="view">
       <div class="panel">
         <div id="quizSetup">
-          <h2>Làm quiz</h2>
+          <h2>Quiz</h2>
           <div class="row wrap">
-            <label><input type="checkbox" name="qtype" value="mc" checked /> Trắc nghiệm</label>
-            <label><input type="checkbox" name="qtype" value="fill" checked /> Điền từ vào câu</label>
-            <label><input type="checkbox" name="qtype" value="listen" checked /> Nghe rồi viết</label>
+            <label><input type="checkbox" name="qtype" value="mc" checked /> Multiple choice</label>
+            <label><input type="checkbox" name="qtype" value="fill" checked /> Fill in the blank</label>
+            <label><input type="checkbox" name="qtype" value="listen" checked /> Listen &amp; write</label>
           </div>
           <div class="row">
-            <label>Số câu <input type="number" id="quizN" value="10" min="3" max="50" style="width:70px" /></label>
+            <label>Questions <input type="number" id="quizN" value="10" min="3" max="50" style="width:70px" /></label>
             <select id="quizSource">
-              <option value="all">Tất cả từ</option>
-              <option value="recent">50 từ mới thêm gần nhất</option>
-              <option value="weak">Từ hay quên nhất</option>
+              <option value="all">All words</option>
+              <option value="recent">50 most recently added</option>
+              <option value="weak">Most forgotten words</option>
             </select>
-            <button class="primary" id="quizStart">Bắt đầu</button>
+            <button class="primary" id="quizStart">Start</button>
           </div>
-          <p class="hint">Cần ít nhất 4 từ trong kho để làm trắc nghiệm.</p>
+          <p class="hint">You need at least 4 words in your bank for multiple choice.</p>
         </div>
         <div id="quizArea"></div>
       </div>
@@ -121,13 +121,13 @@
       <div class="grammar-layout">
         <div class="panel">
           <div class="row between">
-            <h2>Ghi chú</h2>
+            <h2>Notes</h2>
             <div class="row">
-              <label class="button" title="Nhập file ghi chú .json (không xoá dữ liệu cũ)"><i data-icon="upload"></i> Nhập <input type="file" id="noteImport" accept=".json,application/json" hidden /></label>
-              <button id="noteNew" class="primary">+ Mới</button>
+              <label class="button" title="Import a .json notes file (keeps your existing data)"><i data-icon="upload"></i> Import <input type="file" id="noteImport" accept=".json,application/json" hidden /></label>
+              <button id="noteNew" class="primary">+ New</button>
             </div>
           </div>
-          <input id="noteSearch" placeholder="Tìm ghi chú…" />
+          <input id="noteSearch" placeholder="Search notes…" />
           <ul id="noteList" class="note-list"></ul>
         </div>
         <div class="panel" id="noteEditor"></div>
@@ -142,49 +142,49 @@
     <!-- ============ OCR ============ -->
     <section id="view-ocr" class="view">
       <div class="panel">
-        <h2><i data-icon="file-spreadsheet" class="c-lime"></i> nhập từ file</h2>
-        <p class="hint">Nhận file <b>Excel (.xlsx, .xls)</b>, <b>CSV</b>, hoặc <b>TXT</b>. Mỗi dòng một từ. Ví dụ dòng TXT: <code>sustainable - bền vững</code> hoặc chỉ <code>sustainable</code>. File xuất từ Quizlet hay Anki (cách nhau bằng Tab) cũng dùng được.</p>
+        <h2><i data-icon="file-spreadsheet" class="c-lime"></i> import from a file</h2>
+        <p class="hint">Accepts <b>Excel (.xlsx, .xls)</b>, <b>CSV</b> or <b>TXT</b> files, one word per line. Example TXT line: <code>sustainable - bền vững</code> or just <code>sustainable</code>. Tab-separated exports from Quizlet or Anki also work.</p>
         <div class="row wrap">
-          <label class="button primary-like"><i data-icon="upload"></i> Chọn file <input type="file" id="fileImport" accept=".xlsx,.xls,.csv,.tsv,.txt,text/plain,text/csv" hidden /></label>
-          <button id="fileTemplate"><i data-icon="download"></i> Tải file Excel mẫu</button>
+          <label class="button primary-like"><i data-icon="upload"></i> Choose file <input type="file" id="fileImport" accept=".xlsx,.xls,.csv,.tsv,.txt,text/plain,text/csv" hidden /></label>
+          <button id="fileTemplate"><i data-icon="download"></i> Download Excel template</button>
           <span id="fileName" class="hint"></span>
         </div>
         <div id="fileMap" class="hidden">
-          <h3>Ghép cột</h3>
-          <p class="hint">Chọn mỗi cột trong file tương ứng với thông tin nào. Cột không cần thì để "Bỏ qua".</p>
-          <label><input type="checkbox" id="fileHeader" /> Dòng đầu là tiêu đề cột</label>
+          <h3>Match columns</h3>
+          <p class="hint">Choose what each column in the file contains. Set columns you don't need to "Skip".</p>
+          <label><input type="checkbox" id="fileHeader" /> First row is a header</label>
           <div class="table-wrap"><table id="filePreview" class="preview"></table></div>
           <div class="row wrap" style="margin-top:10px">
-            <label><input type="checkbox" id="fileLookup" checked /> Tự tra phần còn thiếu (phiên âm, nghĩa, ví dụ)</label>
-            <label>Từ đã có trong kho
-              <select id="fileDup"><option value="skip">Bỏ qua</option><option value="merge">Điền thêm thông tin còn trống</option><option value="overwrite">Ghi đè</option></select>
+            <label><input type="checkbox" id="fileLookup" checked /> Look up missing info (IPA, meaning, example)</label>
+            <label>Words already in your bank
+              <select id="fileDup"><option value="skip">Skip</option><option value="merge">Fill in empty fields</option><option value="overwrite">Overwrite</option></select>
             </label>
           </div>
           <p id="fileDupInfo" class="hint"></p>
-          <button id="fileGo" class="primary"><i data-icon="download"></i> Nhập <span id="fileCount">0</span> từ</button>
+          <button id="fileGo" class="primary"><i data-icon="download"></i> Import <span id="fileCount">0</span> words</button>
           <span id="fileStatus" class="hint"></span>
         </div>
       </div>
       <div class="panel">
-        <h2><i data-icon="camera" class="c-purple"></i> nhập từ ảnh chụp màn hình</h2>
-        <p class="hint">Chọn ảnh, kéo thả, hoặc nhấn <b>Ctrl+V</b> để dán ảnh vừa chụp. Chữ được đọc ngay trên máy bạn (Tesseract.js), không gửi ảnh đi đâu cả. Lần đầu sẽ tải khoảng 10 MB dữ liệu nhận dạng.</p>
+        <h2><i data-icon="camera" class="c-purple"></i> import from a screenshot</h2>
+        <p class="hint">Choose an image, drag and drop, or press <b>Ctrl+V</b> to paste a screenshot. Text is read on your own device (Tesseract.js); the image is never uploaded. The first time downloads about 10 MB of recognition data.</p>
         <div id="dropZone" class="dropzone">
           <input type="file" id="ocrFile" accept="image/*" />
-          <div>Thả ảnh vào đây</div>
+          <div>Drop an image here</div>
         </div>
         <img id="ocrPreview" class="ocr-preview hidden" alt="" />
         <div id="ocrStatus" class="hint"></div>
         <div id="ocrResult" class="hidden">
-          <h3>Chữ đọc được (có thể sửa)</h3>
+          <h3>Recognized text (editable)</h3>
           <textarea id="ocrText" rows="6"></textarea>
-          <button id="ocrExtract">Tách lại từ</button>
-          <h3>Chọn từ muốn thêm</h3>
+          <button id="ocrExtract">Extract words again</button>
+          <h3>Pick words to add</h3>
           <div class="row">
-            <button id="ocrAll">Chọn hết</button>
-            <button id="ocrNone">Bỏ chọn</button>
+            <button id="ocrAll">Select all</button>
+            <button id="ocrNone">Select none</button>
           </div>
           <div id="ocrWords" class="chips"></div>
-          <button id="ocrAdd" class="primary">Tra &amp; thêm các từ đã chọn</button>
+          <button id="ocrAdd" class="primary">Look up &amp; add selected words</button>
           <span id="ocrAddStatus" class="hint"></span>
         </div>
       </div>
@@ -193,41 +193,41 @@
     <!-- ============ SETTINGS ============ -->
     <section id="view-settings" class="view">
       <div class="panel">
-        <h2>Học mỗi ngày</h2>
-        <label>Mục tiêu (số thẻ ôn / ngày) <input type="number" id="setGoal" min="5" max="500" style="width:80px" /></label>
-        <label>Từ mới tối đa mỗi ngày <input type="number" id="setNewPerDay" min="0" max="200" style="width:80px" /></label>
+        <h2>Daily study</h2>
+        <label>Goal (reviews per day) <input type="number" id="setGoal" min="5" max="500" style="width:80px" /></label>
+        <label>Max new words per day <input type="number" id="setNewPerDay" min="0" max="200" style="width:80px" /></label>
       </div>
       <div class="panel">
-        <h2>Phát âm</h2>
+        <h2>Pronunciation</h2>
         <div class="row wrap">
-          <label>Giọng <select id="setVoice"></select></label>
-          <label>Tốc độ <input type="range" id="setRate" min="0.5" max="1.3" step="0.05" /> <span id="rateVal"></span></label>
-          <button id="testVoice"><i data-icon="volume-2"></i> Nghe thử</button>
+          <label>Voice <select id="setVoice"></select></label>
+          <label>Speed <input type="range" id="setRate" min="0.5" max="1.3" step="0.05" /> <span id="rateVal"></span></label>
+          <button id="testVoice"><i data-icon="volume-2"></i> Test voice</button>
         </div>
-        <p class="hint">Dùng giọng đọc có sẵn của trình duyệt (miễn phí). Trên Chrome/Edge có nhiều giọng Anh-Anh, Anh-Mỹ hơn.</p>
+        <p class="hint">Uses your browser's built-in voices (free). Chrome and Edge have more British and American voices.</p>
       </div>
       <div class="panel">
-        <h2>Tra từ bằng AI (không bắt buộc)</h2>
-        <p class="hint">Mặc định web dùng từ điển miễn phí (dictionaryapi.dev) và dịch miễn phí (MyMemory). Nếu muốn nghĩa tiếng Việt và ví dụ hay hơn, dán API key Google Gemini (có gói miễn phí, lấy tại aistudio.google.com/apikey). Key chỉ lưu trong trình duyệt của bạn.</p>
+        <h2>AI lookup (optional)</h2>
+        <p class="hint">By default the site uses a free dictionary (dictionaryapi.dev) and free translation (MyMemory). For better Vietnamese meanings and examples, paste a Google Gemini API key (free tier available at aistudio.google.com/apikey). The key is only stored in your browser.</p>
         <label style="display:flex">Gemini API key <input type="password" id="setKey" placeholder="AIza…" style="flex:1" /></label>
         <div class="row">
           <label>Model <input id="setModel" style="width:220px" /></label>
-          <button id="listModels">Xem model khả dụng</button>
+          <button id="listModels">Show available models</button>
         </div>
         <div id="modelList" class="hint"></div>
       </div>
       <div class="panel">
-        <h2>Dữ liệu</h2>
-        <p class="hint">Mọi dữ liệu nằm trong trình duyệt trên máy này (IndexedDB). Hãy sao lưu định kỳ, nhất là trước khi xoá dữ liệu trình duyệt hoặc đổi máy.</p>
+        <h2>Data</h2>
+        <p class="hint">All data lives in this browser on this device (IndexedDB). Back up regularly, especially before clearing browser data or switching devices.</p>
         <div class="row wrap">
-          <button id="exportBtn" class="primary"><i data-icon="download"></i> Sao lưu (tải file JSON)</button>
-          <label class="button"><i data-icon="upload"></i> Khôi phục từ file JSON <input type="file" id="importFile" accept=".json,application/json" hidden /></label>
-          <button id="seedBtn"><i data-icon="plus"></i> Nạp 40 từ IELTS mẫu</button>
-          <button id="wipeBtn" class="danger">Xoá toàn bộ dữ liệu</button>
+          <button id="exportBtn" class="primary"><i data-icon="download"></i> Back up (download JSON)</button>
+          <label class="button"><i data-icon="upload"></i> Restore from JSON <input type="file" id="importFile" accept=".json,application/json" hidden /></label>
+          <button id="seedBtn"><i data-icon="plus"></i> Load 40 sample IELTS words</button>
+          <button id="wipeBtn" class="danger">Delete all data</button>
         </div>
         <div id="dataStatus" class="hint"></div>
       </div>
-      <button id="saveSettings" class="primary">Lưu cài đặt</button>
+      <button id="saveSettings" class="primary">Save settings</button>
       <span id="settingsStatus" class="hint"></span>
     </section>
   </main>
@@ -235,11 +235,11 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="vendor/dexie.min.js"></script>
-  <script src="js/icons.js?v=20261220e"></script>
-  <script src="js/seed.js?v=20261220e"></script>
-  <script src="js/db.js?v=20261220e"></script>
-  <script src="js/lookup.js?v=20261220e"></script>
-  <script src="js/app.js?v=20261220e"></script>
-  <script src="js/import.js?v=20261220e"></script>
+  <script src="js/icons.js?v=20261220f"></script>
+  <script src="js/seed.js?v=20261220f"></script>
+  <script src="js/db.js?v=20261220f"></script>
+  <script src="js/lookup.js?v=20261220f"></script>
+  <script src="js/app.js?v=20261220f"></script>
+  <script src="js/import.js?v=20261220f"></script>
 </body>
 </html>

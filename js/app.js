@@ -15,7 +15,7 @@ let VOICES = [];
 function loadVoices() {
   VOICES = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
   const sel = $("#setVoice"); if (!sel) return;
-  sel.innerHTML = '<option value="">Tự động (Anh-Anh)</option>' +
+  sel.innerHTML = '<option value="">Automatic (British English)</option>' +
     VOICES.map((v) => `<option value="${esc(v.name)}">${esc(v.name)} (${v.lang})</option>`).join("");
   sel.value = SETTINGS.voice || "";
 }
@@ -54,19 +54,19 @@ async function refreshBadges() {
   $("#dueCount").textContent = due;
   if ($("#heroDue")) $("#heroDue").textContent = due;
   $("#dueCount").classList.toggle("hidden", !due);
-  $("#streakBadge").innerHTML = icon("flame") + " " + `${streak} ngày`;
-  $("#streakBadge").title = activeToday ? "Hôm nay bạn đã học rồi!" : "Hôm nay chưa học: ôn vài thẻ để giữ chuỗi nhé";
+  $("#streakBadge").innerHTML = icon("flame") + " " + `${streak} ${streak === 1 ? "day" : "days"}`;
+  $("#streakBadge").title = activeToday ? "You studied today!" : "Not studied yet today: review a few cards to keep your streak";
   $("#streakBadge").style.opacity = activeToday ? 1 : 0.6;
 }
 
 // ================= vocabulary =================
 function wordCardHtml(w) {
-  const status = !w.lastReview ? "Chưa học" : w.interval >= 21 ? "Đã thuộc" : "Đang học";
-  const next = w.due ? new Date(w.due).toLocaleDateString("vi-VN") : "—";
+  const status = !w.lastReview ? "Not learned" : w.interval >= 21 ? "Mastered" : "Learning";
+  const next = w.due ? new Date(w.due).toLocaleDateString("en-GB") : "—";
   return `<div class="wcard" data-id="${w.id}">
     <div class="actions">
-      <button data-edit="${w.id}" title="Sửa">${icon("pencil")}</button>
-      <button data-del="${w.id}" title="Xoá">${icon("trash-2")}</button>
+      <button data-edit="${w.id}" title="Edit">${icon("pencil")}</button>
+      <button data-del="${w.id}" title="Delete">${icon("trash-2")}</button>
     </div>
     <div class="head"><span class="word">${esc(w.word)}</span>${speakBtn(w.word)}${speakBtn(w.word, true)}</div>
     <div class="head"><span class="ipa">${esc(w.ipa)}</span>${w.pos ? `<span class="pos">${esc(w.pos)}</span>` : ""}</div>
@@ -75,7 +75,7 @@ function wordCardHtml(w) {
     ${w.example ? `<div class="ex">${esc(w.example)} ${speakBtn(w.example)}</div>` : ""}
     ${w.exampleVi ? `<div class="exvi">${esc(w.exampleVi)}</div>` : ""}
     ${w.synonyms ? `<div class="def">≈ ${esc(w.synonyms)}</div>` : ""}
-    <div class="meta">${status} · ôn tiếp: ${next}${w.tags ? " · #" + esc(w.tags) : ""}</div>
+    <div class="meta">${status} · next review: ${next}${w.tags ? " · #" + esc(w.tags) : ""}</div>
   </div>`;
 }
 
@@ -88,7 +88,7 @@ async function renderVocab() {
   if (!POSFIX_RUNNING) {
     const missing = list.filter((w) => !w.pos).length;
     $("#posFix").classList.toggle("hidden", !missing);
-    if (missing) $("#posFix").innerHTML = `<span>${missing} từ chưa có loại từ (n, v, adj…).</span> <button id="posFixBtn">Bổ sung loại từ</button>`;
+    if (missing) $("#posFix").innerHTML = `<span>${missing} ${missing === 1 ? "word has" : "words have"} no part of speech (n, v, adj…).</span> <button id="posFixBtn">Fill in parts of speech</button>`;
   }
   $("#emptyVocab").classList.toggle("hidden", list.length > 0);
   if (q) list = list.filter((w) => w.word.includes(q) || (w.meaning || "").toLowerCase().includes(q));
@@ -96,14 +96,14 @@ async function renderVocab() {
   if (f === "due") list = list.filter((w) => w.due && w.due <= now);
   if (f === "learning") list = list.filter((w) => w.lastReview && w.interval < 21);
   if (f === "mastered") list = list.filter((w) => w.interval >= 21);
-  // Only draw a few cards so a big word bank stays fast; "Xem thêm" reveals more.
+  // Only draw a few cards so a big word bank stays fast; "Show more" reveals more.
   const shown = list.slice(0, vocabLimit);
   const rest = list.length - shown.length;
   $("#wordList").innerHTML = shown.map(wordCardHtml).join("");
   $("#vocabMore").innerHTML = rest > 0
-    ? `<button id="vocabMoreBtn">Xem thêm ${Math.min(rest, VOCAB_STEP)} từ (còn ${rest} từ ẩn)</button>`
-      + (vocabLimit > VOCAB_STEP ? ` <button id="vocabLessBtn">Thu gọn</button>` : "")
-    : (vocabLimit > VOCAB_STEP ? `<button id="vocabLessBtn">Thu gọn</button>` : "");
+    ? `<button id="vocabMoreBtn">Show ${Math.min(rest, VOCAB_STEP)} more (${rest} hidden)</button>`
+      + (vocabLimit > VOCAB_STEP ? ` <button id="vocabLessBtn">Show less</button>` : "")
+    : (vocabLimit > VOCAB_STEP ? `<button id="vocabLessBtn">Show less</button>` : "");
   refreshBadges();
 }
 // Fill missing part of speech (and empty IPA / definition) from the free dictionary.
@@ -116,7 +116,7 @@ $("#posFix").addEventListener("click", async (e) => {
   let ok = 0, fail = 0;
   for (let i = 0; i < todo.length; i++) {
     const w = todo[i];
-    box.innerHTML = `<span>Đang tra loại từ ${i + 1}/${todo.length}: <b>${esc(w.word)}</b>…</span>`;
+    box.innerHTML = `<span>Looking up part of speech ${i + 1}/${todo.length}: <b>${esc(w.word)}</b>…</span>`;
     try {
       const d = await lookupDictionary(w.word);
       const upd = {};
@@ -126,7 +126,7 @@ $("#posFix").addEventListener("click", async (e) => {
     await new Promise((r) => setTimeout(r, 150));
   }
   POSFIX_RUNNING = false;
-  toast(`Đã bổ sung loại từ cho ${ok} từ` + (fail ? `, ${fail} từ không tra được (thường là cụm từ), bạn có thể bấm sửa để tự điền` : ""), 6000);
+  toast(`Added part of speech to ${ok} words` + (fail ? `; ${fail} couldn't be found (usually phrases), edit them to fill in by hand` : ""), 6000);
   renderVocab();
 });
 const VOCAB_STEP = 6;
@@ -139,13 +139,13 @@ $("#search").addEventListener("input", () => { vocabLimit = VOCAB_STEP; renderVo
 $("#filter").addEventListener("change", () => { vocabLimit = VOCAB_STEP; renderVocab(); });
 
 const DRAFT_FIELDS = [
-  ["word", "Từ"], ["ipa", "Phiên âm"], ["pos", "Từ loại"], ["meaning", "Nghĩa tiếng Việt"],
-  ["definition", "Định nghĩa (EN)"], ["example", "Câu ví dụ"], ["exampleVi", "Dịch câu ví dụ"],
-  ["synonyms", "Đồng nghĩa / collocation"], ["tags", "Nhãn (vd: environment)"]
+  ["word", "Word"], ["ipa", "IPA"], ["pos", "Part of speech"], ["meaning", "Vietnamese meaning"],
+  ["definition", "Definition (EN)"], ["example", "Example sentence"], ["exampleVi", "Example translation"],
+  ["synonyms", "Synonyms / collocations"], ["tags", "Tags (e.g. environment)"]
 ];
 function showDraft(d, notes = [], editingId = null) {
   $("#draft").innerHTML = `<div class="draft">
-    <div class="row between"><b>${editingId ? "Sửa từ" : "Kiểm tra rồi lưu"}</b><span class="hint">${esc(d.source || "")}</span></div>
+    <div class="row between"><b>${editingId ? "Edit word" : "Check, then save"}</b><span class="hint">${esc(d.source || "")}</span></div>
     ${notes.map((n) => `<p class="hint warn">${icon("triangle-alert")} ${esc(n)}</p>`).join("")}
     <div class="grid">
       ${DRAFT_FIELDS.map(([k, label]) => `<label for="d_${k}">${label}</label>${
@@ -154,9 +154,9 @@ function showDraft(d, notes = [], editingId = null) {
           : `<input id="d_${k}" value="${esc(d[k])}" />`}`).join("")}
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="primary" id="draftSave">${icon("save")} Lưu</button>
+      <button class="primary" id="draftSave">${icon("save")} Save</button>
       ${speakBtn(d.word)}
-      <button id="draftCancel">Huỷ</button>
+      <button id="draftCancel">Cancel</button>
     </div></div>`;
   $("#draftCancel").onclick = () => ($("#draft").innerHTML = "");
   $("#draftSave").onclick = async () => {
@@ -165,10 +165,10 @@ function showDraft(d, notes = [], editingId = null) {
       if (editingId) {
         f.word = f.word.toLowerCase();
         await db.words.update(editingId, f);
-        toast("Đã lưu thay đổi");
+        toast("Changes saved");
       } else {
         await addWord(f);
-        toast(`Đã thêm "${f.word}"`);
+        toast(`Added "${f.word}"`);
       }
       $("#draft").innerHTML = ""; $("#addWord").value = ""; $("#dupHint").className = "dup-hint hidden"; $("#addWord").focus();
       renderVocab();
@@ -208,10 +208,10 @@ async function showDupHint() {
   if (normWord(raw) !== normWord($("#addWord").value)) return; // user kept typing
   const box = $("#dupHint");
   if (exact) {
-    box.innerHTML = `${icon("circle-check-big")} <b>"${esc(exact.word)}"</b> đã có trong kho${exact.meaning ? `: ${esc(exact.meaning)}` : ""}. <a href="#" data-showword="${exact.id}">Xem thẻ</a>`;
+    box.innerHTML = `${icon("circle-check-big")} <b>"${esc(exact.word)}"</b> is already in your bank${exact.meaning ? `: ${esc(exact.meaning)}` : ""}. <a href="#" data-showword="${exact.id}">View card</a>`;
     box.className = "dup-hint is-dup";
   } else if (similar && similar.length) {
-    box.innerHTML = `${icon("triangle-alert")} Kho đã có từ gần giống: ${similar.map((x) => `<b>${esc(x.word)}</b>`).join(", ")}. Vẫn có thể thêm nếu đây là từ khác.`;
+    box.innerHTML = `${icon("triangle-alert")} Similar word already in your bank: ${similar.map((x) => `<b>${esc(x.word)}</b>`).join(", ")}. You can still add it if it's a different word.`;
     box.className = "dup-hint is-similar";
   } else { box.className = "dup-hint hidden"; box.innerHTML = ""; }
 }
@@ -229,14 +229,14 @@ $("#addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const word = normWord($("#addWord").value);
   if (!word) return;
-  if ((await findExisting(word)).exact) { await showDupHint(); return toast(`"${word}" đã có trong kho, không tra lại`); }
-  const btn = $("#addForm button"); btn.disabled = true; btn.textContent = "Đang tra…";
+  if ((await findExisting(word)).exact) { await showDupHint(); return toast(`"${word}" is already in your bank, not looked up again`); }
+  const btn = $("#addForm button"); btn.disabled = true; btn.textContent = "Looking up…";
   try {
     const { draft, notes } = await lookupWord(word, SETTINGS);
     if (draft.word && normWord(draft.word) !== word && (await findExisting(draft.word)).exact)
-      notes.unshift(`Từ gốc "${draft.word}" đã có trong kho. Kiểm tra lại trước khi lưu để tránh trùng.`);
+      notes.unshift(`The base form "${draft.word}" is already in your bank. Check before saving to avoid duplicates.`);
     showDraft(draft, notes);
-  } finally { btn.disabled = false; btn.innerHTML = icon("search") + " Tra &amp; thêm"; }
+  } finally { btn.disabled = false; btn.innerHTML = icon("search") + " Look up &amp; add"; }
 });
 
 $("#wordList").addEventListener("click", async (e) => {
@@ -247,7 +247,7 @@ $("#wordList").addEventListener("click", async (e) => {
   }
   if (del) {
     const w = await db.words.get(+del.dataset.del);
-    if (confirm(`Xoá từ "${w.word}"?`)) { await db.words.delete(w.id); renderVocab(); }
+    if (confirm(`Delete "${w.word}"?`)) { await db.words.delete(w.id); renderVocab(); }
   }
 });
 
@@ -260,14 +260,14 @@ async function addMany(words, statusEl) {
   let ok = 0, skip = 0, fail = 0;
   for (let i = 0; i < words.length; i++) {
     const w = normWord(words[i]); if (!w) continue;
-    statusEl.textContent = `Đang tra ${i + 1}/${words.length}: ${w}…`;
+    statusEl.textContent = `Looking up ${i + 1}/${words.length}: ${w}…`;
     if (await db.words.where("word").equals(w).first()) { skip++; continue; }
     try {
       const { draft } = await lookupWord(w, SETTINGS);
       await addWord(draft); ok++;
     } catch { fail++; }
   }
-  statusEl.textContent = `Xong: thêm ${ok}, đã có sẵn ${skip}, lỗi ${fail}.`;
+  statusEl.textContent = `Done: added ${ok}, already in bank ${skip}, failed ${fail}.`;
   renderVocab();
 }
 $("#bulkAdd").addEventListener("click", () => {
@@ -286,13 +286,13 @@ const EXTRA_NEW = 10;
 async function showDone(area) {
   const left = await db.words.where("due").equals(0).count();
   const more = left
-    ? `<button class="primary" id="learnMore">${icon("plus")} Học thêm ${Math.min(EXTRA_NEW, left)} từ mới</button>
-       <p class="hint">Còn ${left} từ mới chưa học trong kho.</p>`
+    ? `<button class="primary" id="learnMore">${icon("plus")} Learn ${Math.min(EXTRA_NEW, left)} more new words</button>
+       <p class="hint">${left} new words not learned yet.</p>`
     : "";
   area.innerHTML = (RV.total
-    ? `<h2>${icon("party-popper","c-pink")} Xong! Bạn đã ôn ${RV.done} thẻ.</h2><p class="hint">Quay lại vào ngày mai để giữ streak. Muốn luyện thêm? Thử <a href="#quiz">Quiz</a>.</p>`
-    : `<h2>Không có thẻ nào cần ôn lúc này ${icon("thumbs-up","c-lime")}</h2>` +
-      (left ? "" : `<p class="hint">Thêm từ mới ở tab <a href="#vocab">Từ vựng</a>.</p>`)) + more;
+    ? `<h2>${icon("party-popper","c-pink")} Done! You reviewed ${RV.done} cards.</h2><p class="hint">Come back tomorrow to keep your streak. Want more practice? Try the <a href="#quiz">Quiz</a>.</p>`
+    : `<h2>No cards to review right now ${icon("thumbs-up","c-lime")}</h2>` +
+      (left ? "" : `<p class="hint">Add new words in the <a href="#vocab">Vocabulary</a> tab.</p>`)) + more;
   const btn = $("#learnMore");
   if (btn) btn.onclick = async () => {
     btn.disabled = true;
@@ -312,7 +312,7 @@ function showCard() {
   const isNew = !w.lastReview;
   area.innerHTML = `
     <div class="progressbar"><div style="width:${(RV.done / (RV.done + RV.queue.length)) * 100}%"></div></div>
-    <div class="hint">Còn ${RV.queue.length} thẻ ${isNew ? "· <b>từ mới</b>" : ""}</div>
+    <div class="hint">${RV.queue.length} cards left ${isNew ? "· <b>new word</b>" : ""}</div>
     <div class="flash" id="flash">
       <div class="word">${esc(w.word)}</div>
       <div class="ipa">${esc(w.ipa)} ${speakBtn(w.word)}${speakBtn(w.word, true)}</div>
@@ -323,10 +323,10 @@ function showCard() {
         ${w.example ? `<p class="ex">“${esc(w.example)}” ${speakBtn(w.example)}</p>` : ""}
         ${w.exampleVi ? `<div class="hint">${esc(w.exampleVi)}</div>` : ""}
       </div>
-      <div id="tapHint" class="hint">Nhớ nghĩa trong đầu, rồi bấm thẻ hoặc phím Space để lật</div>
+      <div id="tapHint" class="hint">Recall the meaning, then tap the card or press Space to flip</div>
     </div>
     <div class="grades hidden" id="grades">
-      ${[["Quên", 0, "g-again"], ["Khó", 1, "g-hard"], ["Nhớ", 2, "g-good"], ["Dễ", 3, "g-easy"]]
+      ${[["Again", 0, "g-again"], ["Hard", 1, "g-hard"], ["Good", 2, "g-good"], ["Easy", 3, "g-easy"]]
         .map(([l, g, c]) => `<button class="${c}" data-grade="${g}">${g + 1}. ${l}<small>${previewInterval(w, g)}</small></button>`).join("")}
     </div>`;
   speak(w.word);
@@ -356,9 +356,9 @@ document.addEventListener("keydown", (e) => {
 let QZ = null;
 $("#quizStart").addEventListener("click", async () => {
   const types = $$('input[name="qtype"]:checked').map((i) => i.value);
-  if (!types.length) return toast("Chọn ít nhất một dạng câu hỏi");
+  if (!types.length) return toast("Pick at least one question type");
   let pool = (await db.words.toArray()).filter((w) => w.meaning);
-  if (pool.length < 4) return toast("Cần ít nhất 4 từ có nghĩa trong kho");
+  if (pool.length < 4) return toast("You need at least 4 words with meanings in your bank");
   const all = pool;
   const src = $("#quizSource").value;
   if (src === "recent") pool = pool.sort((a, b) => b.createdAt - a.createdAt).slice(0, 50);
@@ -400,20 +400,20 @@ function showQuestion() {
   if (QZ.i >= QZ.qs.length) return finishQuiz();
   const q = QZ.qs[QZ.i];
   const head = `<div class="progressbar"><div style="width:${(QZ.i / QZ.qs.length) * 100}%"></div></div>
-    <div class="hint">Câu ${QZ.i + 1}/${QZ.qs.length} · Đúng ${QZ.score}</div>`;
+    <div class="hint">Question ${QZ.i + 1}/${QZ.qs.length} · Correct ${QZ.score}</div>`;
   let body = "";
   if (q.type === "mc") {
-    body = `<div class="hint">${q.reverse ? "Chọn từ tiếng Anh đúng nghĩa:" : "Chọn nghĩa đúng:"}</div>
+    body = `<div class="hint">${q.reverse ? "Pick the English word for:" : "Pick the correct meaning:"}</div>
       <div class="q-prompt">${esc(q.prompt)} ${q.reverse ? "" : speakBtn(q.prompt)}</div>
       <div class="q-options">${q.options.map((o, k) => `<button data-opt="${k}">${k + 1}. ${esc(o)}</button>`).join("")}</div>`;
   } else if (q.type === "fill") {
-    body = `<div class="hint">Điền từ còn thiếu (gợi ý: ${esc(q.hint)})</div>
+    body = `<div class="hint">Fill in the missing word (hint: ${esc(q.hint)})</div>
       <div class="q-prompt">${esc(q.prompt)}</div>${inputHtml()}`;
   } else if (q.type === "listen") {
-    body = `<div class="hint">Nghe rồi viết lại từ</div>
+    body = `<div class="hint">Listen and write the word</div>
       <div class="q-prompt">${speakBtn(q.answer)} ${speakBtn(q.answer, true)}</div>${inputHtml()}`;
   } else {
-    body = `<div class="hint">Viết từ tiếng Anh có nghĩa:</div><div class="q-prompt">${esc(q.prompt)}</div>${inputHtml()}`;
+    body = `<div class="hint">Write the English word for:</div><div class="q-prompt">${esc(q.prompt)}</div>${inputHtml()}`;
   }
   area.innerHTML = `<div class="q-box">${head}${body}<div id="fb" class="feedback"></div><div id="nextWrap"></div></div>`;
   if (q.type === "mc") $$("[data-opt]").forEach((b) => (b.onclick = () => answerMc(+b.dataset.opt)));
@@ -423,7 +423,7 @@ function showQuestion() {
     if (q.type === "listen") setTimeout(() => speak(q.answer), 300);
   }
 }
-const inputHtml = () => `<form id="qForm"><input id="qInput" class="q-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ câu trả lời rồi Enter" /></form>`;
+const inputHtml = () => `<form id="qForm"><input id="qInput" class="q-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer, then press Enter" /></form>`;
 
 function answerMc(k) {
   const q = QZ.qs[QZ.i]; if (q.done) return; q.done = true;
@@ -445,7 +445,7 @@ async function result(ok) {
   const q = QZ.qs[QZ.i];
   const w = q.w;
   $("#fb").className = "feedback " + (ok ? "ok" : "no");
-  $("#fb").innerHTML = (ok ? icon("check") + " Chính xác! " : `${icon("x")} Đáp án: <b>${esc(q.answer)}</b>. `) +
+  $("#fb").innerHTML = (ok ? icon("check") + " Correct! " : `${icon("x")} Answer: <b>${esc(q.answer)}</b>. `) +
     `<div class="hint">${esc(w.word)} ${esc(w.ipa)} — ${esc(w.meaning)}</div>`;
   if (!ok || q.type === "listen") speak(w.word);
   if (ok) QZ.score++;
@@ -457,7 +457,7 @@ async function result(ok) {
     await db.words.update(w.id, upd);
   }
   await logActivity({ quiz: 1, quizCorrect: ok ? 1 : 0 });
-  $("#nextWrap").innerHTML = `<button class="primary" id="qNext" style="margin-top:12px">Tiếp (Enter)</button>`;
+  $("#nextWrap").innerHTML = `<button class="primary" id="qNext" style="margin-top:12px">Next (Enter)</button>`;
   $("#qNext").onclick = () => { QZ.i++; showQuestion(); };
   $("#qNext").focus();
   refreshBadges();
@@ -466,9 +466,9 @@ function finishQuiz() {
   const pct = Math.round((QZ.score / QZ.qs.length) * 100);
   const wr = [...new Map(QZ.wrongs.map((w) => [w.id, w])).values()];
   $("#quizArea").innerHTML = `<div class="q-box">
-    <h2>Kết quả: ${QZ.score}/${QZ.qs.length} (${pct}%) ${icon(pct >= 80 ? "party-popper" : pct >= 50 ? "thumbs-up" : "dumbbell", "c-purple")}</h2>
-    ${wr.length ? `<h3>Từ cần xem lại (đã đưa vào lịch ôn hôm nay)</h3><div class="cards">${wr.map(wordCardHtml).join("")}</div>` : "<p>Không sai câu nào!</p>"}
-    <button class="primary" id="qAgain" style="margin-top:12px">Làm quiz khác</button></div>`;
+    <h2>Result: ${QZ.score}/${QZ.qs.length} (${pct}%) ${icon(pct >= 80 ? "party-popper" : pct >= 50 ? "thumbs-up" : "dumbbell", "c-purple")}</h2>
+    ${wr.length ? `<h3>Words to revisit (added to today's reviews)</h3><div class="cards">${wr.map(wordCardHtml).join("")}</div>` : "<p>No mistakes!</p>"}
+    <button class="primary" id="qAgain" style="margin-top:12px">New quiz</button></div>`;
   $$("#quizArea .actions").forEach((a) => a.remove());
   $("#qAgain").onclick = () => { $("#quizArea").innerHTML = ""; $("#quizSetup").classList.remove("hidden"); };
 }
@@ -493,7 +493,7 @@ function md(src) {
   return html + (inList ? "</ul>" : "");
 }
 const NOTE_SECTIONS = [
-  ["t1", "Writing Task 1"], ["t2", "Writing Task 2"], ["wg", "Writing chung"], ["other", "Ghi chú khác"]
+  ["t1", "Writing Task 1"], ["t2", "Writing Task 2"], ["wg", "Writing (general)"], ["other", "Other notes"]
 ];
 const collapsedSections = new Set();
 function noteSection(n) {
@@ -512,7 +512,7 @@ function splitNoteTitle(full) {
 }
 document.addEventListener("click", () => $("#nMenuPop")?.classList.add("hidden"));
 function noteItemHtml(n) {
-  const full = n.title || "(chưa đặt tên)";
+  const full = n.title || "(untitled)";
   const t = splitNoteTitle(full);
   const num = t.num ? `<span class="nnum">${esc(t.num)}</span>` : "";
   const label = t.label;
@@ -533,10 +533,10 @@ async function renderNotes() {
     const closed = collapsedSections.has(g.key) && !q;
     return `<li class="note-sec${closed ? " closed" : ""}" data-sec="${g.key}"><span>${esc(g.label)}</span><span class="count">${g.items.length}</span></li>` +
       (closed ? "" : g.items.map((n) => noteItemHtml(n)).join(""));
-  }).join("") || '<li class="hint">Chưa có ghi chú</li>';
+  }).join("") || '<li class="hint">No notes yet</li>';
   const first = groups[0]?.items[0];
   if (!currentNote && first) openNote(first.id, false);
-  else if (!notes.length) $("#noteEditor").innerHTML = '<p class="empty">Bấm "+ Mới" để viết ghi chú ngữ pháp đầu tiên, hoặc "Nhập" để nạp file ghi chú.</p>';
+  else if (!notes.length) $("#noteEditor").innerHTML = '<p class="empty">Click "+ New" to write your first grammar note, or "Import" to load a notes file.</p>';
 }
 $("#noteSearch").addEventListener("input", renderNotes);
 $("#noteList").addEventListener("click", (e) => {
@@ -549,12 +549,12 @@ $("#noteImport").addEventListener("change", async (e) => {
   try {
     const r = await importNotes(await f.text());
     currentNote = null; await renderNotes();
-    toast(`Đã nhập: thêm ${r.added} ghi chú, cập nhật ${r.updated}` + (r.kept ? `, bỏ qua ${r.kept} ghi chú đã có` : ""), 4000);
-  } catch (err) { toast("Không nhập được: " + err.message, 4000); }
+    toast(`Imported: ${r.added} notes added, ${r.updated} updated` + (r.kept ? `, ${r.kept} already there skipped` : ""), 4000);
+  } catch (err) { toast("Import failed: " + err.message, 4000); }
   e.target.value = "";
 });
 $("#noteNew").addEventListener("click", async () => {
-  const id = await db.notes.add({ title: "Ghi chú mới", tags: "", content: "", updatedAt: Date.now() });
+  const id = await db.notes.add({ title: "New note", tags: "", content: "", updatedAt: Date.now() });
   currentNote = id; await renderNotes(); openNote(id, true);
 });
 async function openNote(id, edit) {
@@ -563,26 +563,26 @@ async function openNote(id, edit) {
   const n = await db.notes.get(id); if (!n) return;
   const ed = $("#noteEditor");
   if (!edit) {
-    const t = splitNoteTitle(n.title || "(chưa đặt tên)");
+    const t = splitNoteTitle(n.title || "(untitled)");
     const kicker = t.prefix ? `<div class="note-kicker">${esc(t.prefix)}</div>` : "";
     ed.innerHTML = `<div class="note-head"><div class="note-head-text">${kicker}<h2 class="note-h">${esc(t.label)}</h2></div>
-      <div class="note-menu"><button id="nMenu" class="icon-btn" title="Tuỳ chọn" aria-label="Tuỳ chọn">⋯</button>
-        <div class="note-menu-pop hidden" id="nMenuPop"><button id="nEdit">Sửa ghi chú</button><button id="nDel" class="danger-text">Xoá ghi chú</button></div></div></div>
+      <div class="note-menu"><button id="nMenu" class="icon-btn" title="Options" aria-label="Options">⋯</button>
+        <div class="note-menu-pop hidden" id="nMenuPop"><button id="nEdit">Edit note</button><button id="nDel" class="danger-text">Delete note</button></div></div></div>
       <div class="md">${md(n.content || "")}</div>`;
     $("#nMenu").onclick = (e) => { e.stopPropagation(); $("#nMenuPop").classList.toggle("hidden"); };
     $("#nEdit").onclick = () => openNote(id, true);
   } else {
     ed.innerHTML = `<input class="note-title" id="nTitle" value="${esc(n.title)}" />
-      <input id="nTags" placeholder="Nhãn, vd: tense, writing task 2" value="${esc(n.tags || "")}" style="width:100%;margin-bottom:8px" />
-      <textarea id="nContent" rows="16" placeholder="Viết ghi chú. Hỗ trợ: ## tiêu đề, **đậm**, *nghiêng*, - gạch đầu dòng, > lưu ý">${esc(n.content)}</textarea>
-      <div class="row" style="margin-top:8px"><button class="primary" id="nSave">${icon("save")} Lưu</button><button id="nDel" class="danger">Xoá</button></div>`;
+      <input id="nTags" placeholder="Tags, e.g. tense, writing task 2" value="${esc(n.tags || "")}" style="width:100%;margin-bottom:8px" />
+      <textarea id="nContent" rows="16" placeholder="Write your note. Supports: ## heading, **bold**, *italic*, - bullet, > tip">${esc(n.content)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" id="nSave">${icon("save")} Save</button><button id="nDel" class="danger">Delete</button></div>`;
     $("#nSave").onclick = async () => {
-      await db.notes.update(id, { title: $("#nTitle").value.trim() || "Ghi chú", tags: $("#nTags").value.trim(), content: $("#nContent").value, updatedAt: Date.now() });
-      toast("Đã lưu ghi chú"); await renderNotes(); openNote(id, false);
+      await db.notes.update(id, { title: $("#nTitle").value.trim() || "Note", tags: $("#nTags").value.trim(), content: $("#nContent").value, updatedAt: Date.now() });
+      toast("Note saved"); await renderNotes(); openNote(id, false);
     };
   }
   $("#nDel").onclick = async () => {
-    if (!confirm("Xoá ghi chú này?")) return;
+    if (!confirm("Delete this note?")) return;
     await db.notes.delete(id); currentNote = null; renderNotes();
   };
 }
@@ -613,7 +613,7 @@ async function renderStats() {
     const d = new Date(); d.setDate(d.getDate() - 125 + i);
     const a = byDay[todayKey(d)] || {}; const v = (a.reviews || 0) + (a.quiz || 0) + (a.added || 0);
     const l = !v ? "" : v < goal / 2 ? "l1" : v < goal ? "l2" : "l3";
-    return `<div class="${l}" title="${d.toLocaleDateString("vi-VN")}: ${v}"></div>`;
+    return `<div class="${l}" title="${d.toLocaleDateString("en-GB")}: ${v}"></div>`;
   }).join("");
 
   // upcoming week
@@ -627,28 +627,28 @@ async function renderStats() {
   const tile = (n, l) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
   $("#statsArea").innerHTML = `
     <div class="stat-grid">
-      ${tile(icon("flame","c-orange") + " " + streak, `ngày liên tiếp (kỷ lục ${best})`)}
-      ${tile(words.length, "từ trong kho")}
-      ${tile(learned, "từ đã học")}
-      ${tile(mastered, "từ đã thuộc (≥ 21 ngày)")}
-      ${tile(due, "thẻ đến hạn hôm nay")}
-      ${tile(totReviews ? Math.round((totCorrect / totReviews) * 100) + "%" : "—", "nhớ đúng khi ôn")}
-      ${tile(totQuiz ? Math.round((totQuizOk / totQuiz) * 100) + "%" : "—", `đúng trong quiz (${totQuiz} câu)`)}
+      ${tile(icon("flame","c-orange") + " " + streak, `day streak (best ${best})`)}
+      ${tile(words.length, "words in bank")}
+      ${tile(learned, "words learned")}
+      ${tile(mastered, "words mastered (≥ 21 days)")}
+      ${tile(due, "cards due today")}
+      ${tile(totReviews ? Math.round((totCorrect / totReviews) * 100) + "%" : "—", "recall rate in reviews")}
+      ${tile(totQuiz ? Math.round((totQuizOk / totQuiz) * 100) + "%" : "—", `correct in quizzes (${totQuiz} questions)`)}
     </div>
     <div class="panel">
-      <h2>Mục tiêu hôm nay: ${doneToday}/${goal} ${doneToday >= goal ? icon("circle-check-big","c-lime") : ""}</h2>
+      <h2>Today's goal: ${doneToday}/${goal} ${doneToday >= goal ? icon("circle-check-big","c-lime") : ""}</h2>
       <div class="goalbar"><div style="width:${Math.min(100, (doneToday / goal) * 100)}%"></div></div>
-      <p class="hint">Tính cả thẻ ôn và câu quiz. Thêm ${today.added || 0} từ mới hôm nay.</p>
+      <p class="hint">Counts reviews and quiz questions. ${today.added || 0} new words added today.</p>
     </div>
     <div class="panel">
-      <h2>14 ngày gần nhất</h2>
+      <h2>Last 14 days</h2>
       <div class="bars">${days14.map((d, i) => `<div class="b"><em>${vals[i] || ""}</em>
         <div class="fill ${vals[i] >= goal ? "goal" : ""}" style="height:${(vals[i] / max) * 100}%"></div>
         <span>${d.getDate()}/${d.getMonth() + 1}</span></div>`).join("")}</div>
     </div>
-    <div class="panel"><h2>Lịch học 18 tuần</h2><div class="heat">${heat}</div>
-      <p class="hint">Ô càng đậm = học càng nhiều. Xanh đậm nhất = đạt mục tiêu.</p></div>
-    <div class="panel"><h2>Thẻ sắp đến hạn (7 ngày tới)</h2>
+    <div class="panel"><h2>18-week calendar</h2><div class="heat">${heat}</div>
+      <p class="hint">Darker = more study. Darkest green = goal reached.</p></div>
+    <div class="panel"><h2>Upcoming reviews (next 7 days)</h2>
       <div class="bars" style="height:110px">${up.map((u) => `<div class="b"><em>${u.n || ""}</em>
         <div class="fill" style="height:${(u.n / upMax) * 100}%"></div><span>${u.d.getDate()}/${u.d.getMonth() + 1}</span></div>`).join("")}</div>
     </div>`;
@@ -666,25 +666,25 @@ function loadTesseract() {
   return (tesseractLoading ||= new Promise((res, rej) => {
     const s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-    s.onload = res; s.onerror = () => rej(new Error("Không tải được Tesseract.js (cần mạng)"));
+    s.onload = res; s.onerror = () => rej(new Error("Couldn't load Tesseract.js (needs internet)"));
     document.head.appendChild(s);
   }));
 }
 async function runOcr(file) {
-  if (!file || !file.type.startsWith("image/")) return toast("Hãy chọn file ảnh");
+  if (!file || !file.type.startsWith("image/")) return toast("Please choose an image file");
   const st = $("#ocrStatus");
   $("#ocrPreview").src = URL.createObjectURL(file); $("#ocrPreview").classList.remove("hidden");
   try {
-    st.textContent = "Đang tải bộ nhận dạng chữ…";
+    st.textContent = "Loading text recognition…";
     await loadTesseract();
     const { data } = await Tesseract.recognize(file, "eng", {
       logger: (m) => { if (m.progress != null) st.textContent = `${m.status} ${Math.round(m.progress * 100)}%`; }
     });
-    st.textContent = "Đã đọc xong ảnh.";
+    st.textContent = "Finished reading the image.";
     $("#ocrText").value = data.text;
     $("#ocrResult").classList.remove("hidden");
     extractWords();
-  } catch (e) { st.textContent = "Lỗi: " + e.message; }
+  } catch (e) { st.textContent = "Error: " + e.message; }
 }
 async function extractWords() {
   const text = $("#ocrText").value;
@@ -693,8 +693,8 @@ async function extractWords() {
     .filter((w) => w.length >= 3 && !STOP.has(w));
   $("#ocrWords").innerHTML = words.map((w) => {
     const ex = existing.has(w);
-    return `<label class="${ex ? "exists" : ""}" title="${ex ? "Đã có trong kho" : ""}"><input type="checkbox" value="${esc(w)}" ${ex ? "disabled" : ""} /> ${esc(w)}</label>`;
-  }).join("") || '<span class="hint">Không tách được từ nào.</span>';
+    return `<label class="${ex ? "exists" : ""}" title="${ex ? "Already in your bank" : ""}"><input type="checkbox" value="${esc(w)}" ${ex ? "disabled" : ""} /> ${esc(w)}</label>`;
+  }).join("") || '<span class="hint">No words found.</span>';
 }
 $("#ocrFile").addEventListener("change", (e) => runOcr(e.target.files[0]));
 $("#ocrExtract").addEventListener("click", extractWords);
@@ -702,7 +702,7 @@ $("#ocrAll").addEventListener("click", () => $$("#ocrWords input:not(:disabled)"
 $("#ocrNone").addEventListener("click", () => $$("#ocrWords input").forEach((i) => (i.checked = false)));
 $("#ocrAdd").addEventListener("click", () => {
   const sel = $$("#ocrWords input:checked").map((i) => i.value);
-  if (!sel.length) return toast("Chưa chọn từ nào");
+  if (!sel.length) return toast("No words selected");
   addMany(sel, $("#ocrAddStatus")).then(extractWords);
 });
 const dz = $("#dropZone");
@@ -740,17 +740,17 @@ $("#saveSettings").addEventListener("click", async () => {
     geminiModel: $("#setModel").value.trim() || DEFAULT_SETTINGS.geminiModel
   };
   await saveSettings(s); Object.assign(SETTINGS, s);
-  $("#settingsStatus").textContent = "Đã lưu"; setTimeout(() => ($("#settingsStatus").textContent = ""), 2000);
+  $("#settingsStatus").textContent = "Saved"; setTimeout(() => ($("#settingsStatus").textContent = ""), 2000);
 });
 $("#listModels").addEventListener("click", async () => {
   const key = $("#setKey").value.trim();
-  if (!key) return toast("Dán API key trước đã");
-  $("#modelList").textContent = "Đang tải…";
+  if (!key) return toast("Paste an API key first");
+  $("#modelList").textContent = "Loading…";
   try {
     const ms = await listGeminiModels(key);
-    $("#modelList").innerHTML = "Bấm để chọn: " + ms.filter((m) => /flash|pro/.test(m))
+    $("#modelList").innerHTML = "Click to choose: " + ms.filter((m) => /flash|pro/.test(m))
       .map((m) => `<a href="#" data-model="${esc(m)}">${esc(m)}</a>`).join(" · ");
-  } catch (e) { $("#modelList").textContent = "Lỗi: " + e.message; }
+  } catch (e) { $("#modelList").textContent = "Error: " + e.message; }
 });
 $("#modelList").addEventListener("click", (e) => {
   const a = e.target.closest("[data-model]"); if (!a) return;
@@ -761,14 +761,14 @@ $("#exportBtn").addEventListener("click", async () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = `ielts-vocab-backup-${todayKey()}.json`; a.click();
   await saveSettings({ lastBackup: Date.now() }); SETTINGS.lastBackup = Date.now();
-  $("#dataStatus").textContent = "Đã tải file sao lưu. Lưu nó vào Google Drive hoặc USB cho chắc.";
+  $("#dataStatus").textContent = "Backup downloaded. Keep it somewhere safe, like Google Drive or a USB stick.";
 });
 $("#importFile").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const r = await importAll(await f.text());
     SETTINGS = await getSettings(); renderSettings();
-    $("#dataStatus").textContent = `Khôi phục xong: thêm ${r.addedW} từ, cập nhật ${r.updW} từ; thêm ${r.addedN} ghi chú, cập nhật ${r.updN} ghi chú.`;
+    $("#dataStatus").textContent = `Restored: ${r.addedW} words added, ${r.updW} updated; ${r.addedN} notes added, ${r.updN} updated.`;
     refreshBadges();
   } catch (err) { $("#dataStatus").textContent = "" + err.message; }
   e.target.value = "";
@@ -782,13 +782,13 @@ $("#seedBtn").addEventListener("click", async () => {
   for (const note of SEED_NOTES) {
     if (!(await db.notes.where("title").equals(note.title).first())) await db.notes.add({ ...note, updatedAt: Date.now() });
   }
-  $("#dataStatus").textContent = `Đã thêm ${n} từ mẫu và ghi chú ngữ pháp mẫu.`;
+  $("#dataStatus").textContent = `Added ${n} sample words and the sample grammar notes.`;
   refreshBadges();
 });
 $("#wipeBtn").addEventListener("click", async () => {
-  if (!confirm("Xoá TOÀN BỘ từ vựng, ghi chú và lịch sử học? Không thể hoàn tác.\nHãy sao lưu trước nếu cần.")) return;
+  if (!confirm("Delete ALL words, notes and study history? This cannot be undone.\nBack up first if needed.")) return;
   await Promise.all([db.words.clear(), db.notes.clear(), db.activity.clear()]);
-  $("#dataStatus").textContent = "Đã xoá dữ liệu."; refreshBadges();
+  $("#dataStatus").textContent = "Data deleted."; refreshBadges();
 });
 
 // ================= start =================
@@ -806,5 +806,5 @@ $("#wipeBtn").addEventListener("click", async () => {
   refreshBadges();
   const oldest = await db.words.orderBy("createdAt").first();
   if (oldest && Date.now() - oldest.createdAt > 14 * DAY_MS && Date.now() - (SETTINGS.lastBackup || 0) > 14 * DAY_MS)
-    toast("Đã lâu chưa sao lưu. Vào Cài đặt → Sao lưu nhé.", 5000);
+    toast("It's been a while since your last backup. Go to Settings → Back up.", 5000);
 })();

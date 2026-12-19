@@ -45,7 +45,7 @@ async function translateVi(text) {
   if (!text) return "";
   const j = await fetchJson("https://api.mymemory.translated.net/get?langpair=en|vi&q=" + encodeURIComponent(text.slice(0, 450)));
   const t = j.responseData?.translatedText || "";
-  if (/MYMEMORY WARNING|QUOTA/i.test(t)) throw new Error("Hết lượt dịch miễn phí hôm nay");
+  if (/MYMEMORY WARNING|QUOTA/i.test(t)) throw new Error("Free translation limit reached for today");
   return t;
 }
 
@@ -99,20 +99,20 @@ async function lookupWord(word, settings) {
       if (!draft.ipa) { try { draft.ipa = (await lookupDictionary(word)).ipa; } catch {} }
       return { draft, notes };
     } catch (e) {
-      notes.push("Gemini lỗi: " + e.message + " — chuyển sang từ điển miễn phí.");
+      notes.push("Gemini error: " + e.message + ". Falling back to the free dictionary.");
     }
   }
   try {
     Object.assign(draft, await lookupDictionary(word));
   } catch (e) {
-    notes.push("Không tìm thấy trong từ điển (" + e.message + ").");
+    notes.push("Not found in the dictionary (" + e.message + ").");
   }
   try {
     draft.meaning = await translateVi(word);
     if (draft.example) draft.exampleVi = await translateVi(draft.example);
   } catch (e) {
-    notes.push("Dịch tiếng Việt lỗi: " + e.message);
+    notes.push("Vietnamese translation error: " + e.message);
   }
-  draft.source = "Từ điển miễn phí";
+  draft.source = "Free dictionary";
   return { draft, notes };
 }
